@@ -18,6 +18,7 @@ from edit import PDFEditor
 from merge import PDFMerger
 from security import PDFSecurity
 from theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from ui_diff import DocumentDiffView
 from ui_forms import FormFillerView
 from ui_inspector import DocumentInspector
 from ui_ocr import OfflineOCRView
@@ -56,6 +57,7 @@ class PDFOpsApp:
             ("redaction", "Redact & Sanitize", ft.Icons.PRIVACY_TIP, "Permanent redaction & metadata purge"),
             ("signatures", "Sign & Stamp", ft.Icons.HISTORY_EDU, "Digital signatures & rubber stamps"),
             ("forms", "Form Filler", ft.Icons.DYNAMIC_FORM, "Fill & flatten interactive AcroForms"),
+            ("diff", "Compare Diff", ft.Icons.COMPARE, "Side-by-side visual & text PDF diff"),
         ]
 
     def main(self, page: ft.Page):
@@ -143,6 +145,14 @@ class PDFOpsApp:
             progress_text=self.progress_text,
             is_dark_supplier=lambda: self.is_dark_theme,
         )
+        self.diff_view = DocumentDiffView(
+            page=page,
+            app_state=self.state,
+            output_dir=self.output_dir,
+            progress_bar=self.progress_bar,
+            progress_text=self.progress_text,
+            is_dark_supplier=lambda: self.is_dark_theme,
+        )
 
         # Contextual Inspector (Pane 3)
         self.inspector = DocumentInspector(page, lambda: self.is_dark_theme)
@@ -152,6 +162,7 @@ class PDFOpsApp:
         self.state.subscribe(self.redaction_view.set_current_file)
         self.state.subscribe(self.signatures_view.set_current_file)
         self.state.subscribe(self.forms_view.set_current_file)
+        self.state.subscribe(self.diff_view.set_current_file)
 
         # Setup Containers
         self.nav_rail_container = ft.Container(width=220, padding=12)
@@ -362,7 +373,7 @@ class PDFOpsApp:
                 ),
                 ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                 # Navigation items
-                ft.Column(dest_controls, spacing=4, expand=True),
+                ft.Column(dest_controls, spacing=4, expand=True, scroll=ft.ScrollMode.AUTO),
                 ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                 # Output Directory shortcut
                 ft.Container(
@@ -425,6 +436,7 @@ class PDFOpsApp:
             "redaction": self.redaction_view.build_ui,
             "signatures": self.signatures_view.build_ui,
             "forms": self.forms_view.build_ui,
+            "diff": self.diff_view.build_ui,
         }
 
         active_builder = tool_view_map.get(self.active_tool_id, self.quick_actions.build_ui)

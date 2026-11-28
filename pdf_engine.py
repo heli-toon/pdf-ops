@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+import difflib
 import hashlib
 import io
 import json
@@ -2653,6 +2654,785 @@ def fill_and_save_pdf_form(
         "sha256_before": sha_before,
         "sha256_after": sha_after,
     }
+
+
+# ---------------------------------------------------------------------------
+# Phase 9: Document Diff & Visual Comparison
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class DiffTextChange:
+    """Structured textual difference between Version A and Version B."""
+
+    change_id: int
+    change_type: str  # "added" | "deleted" | "modified"
+    page_a: int | None
+    page_b: int | None
+    text_a: str
+    text_b: str
+    norm_rects_a: list[tuple[float, float, float, float]] = field(default_factory=list)
+    norm_rects_b: list[tuple[float, float, float, float]] = field(default_factory=list)
+    snippet: str = ""
+
+
+@dataclass
+class PageDiffMetrics:
+    """Per-page visual and textual comparison metrics."""
+
+    page_index: int
+    has_page_a: bool
+    has_page_b: bool
+    pixel_diff_ratio: float
+    changed_pixels: int
+    total_pixels: int
+    visual_regions_count: int
+    additions: int
+    deletions: int
+    modifications: int
+    status: str  # "identical" | "changed" | "added_page" | "removed_page"
+
+
+def _open_readable_pdf(source: str | Path) -> fitz.Document:
+    """Open a PDF file and validate it exists and does not require a password."""
+    src_path = Path(source)
+    if not src_path.exists():
+        raise FileNotFoundError(f"Source file '{source}' not found.")
+    doc = fitz.open(str(src_path))
+    if doc.is_encrypted and doc.needs_pass:
+        doc.close()
+        raise ValueError(f"Document '{src_path.name}' is password protected. Decrypt it before comparing.")
+    return doc
+
+
+def inspect_pdf_pair(file_a: str | Path, file_b: str | Path) -> dict:
+    """Return structural metadata for two PDF revisions being compared."""
+    path_a = Path(file_a)
+    path_b = Path(file_b)
+    with _open_readable_pdf(path_a) as doc_a, _open_readable_pdf(path_b) as doc_b:
+        sha_a = _compute_file_sha256(path_a)
+        sha_b = _compute_file_sha256(path_b)
+        return {
+            "path_a": str(path_a),
+            "path_b": str(path_b),
+            "name_a": path_a.name,
+            "name_b": path_b.name,
+            "page_count_a": doc_a.page_count,
+            "page_count_b": doc_b.page_count,
+            "max_pages": max(doc_a.page_count, doc_b.page_count),
+            "size_a": path_a.stat().st_size,
+            "size_b": path_b.stat().st_size,
+            "sha256_a": sha_a,
+            "sha256_b": sha_b,
+            "identical_bytes": sha_a == sha_b,
+        }
+
+
+def _render_page_rgb_array(
+    page: fitz.Page | None,
+    dpi: int,
+    max_width: int,
+    max_height: int,
+    fallback_size: tuple[int, int] = (420, 560),
+) -> tuple[np.ndarray, float, float]:
+    """Render a PDF page to an RGB numpy array bounded by max_width/max_height."""
+    if page is None:
+        w, h = fallback_size
+        blank = np.full((h, w, 3), 245, dtype=np.uint8)
+        return blank, float(w), float(h)
+
+    rect = page.rect
+    dpi_scale = dpi / 72.0
+    fit_scale = min(max_width / max(rect.width, 1.0), max_height / max(rect.height, 1.0))
+    scale = min(dpi_scale, fit_scale) if max_width > 0 and max_height > 0 else dpi_scale
+    scale = max(scale, 0.15)
+    pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+    arr = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
+    if arr.shape[2] == 4:
+        arr = arr[:, :, :3]
+    elif arr.shape[2] == 1:
+        arr = np.repeat(arr, 3, axis=2)
+    return arr.copy(), float(rect.width), float(rect.height)
+
+
+def _pad_to_common_canvas(arr_a: np.ndarray, arr_b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Pad two RGB arrays onto a white canvas of matching (max_h, max_w)."""
+    ha, wa = arr_a.shape[:2]
+    hb, wb = arr_b.shape[:2]
+    target_h = max(ha, hb)
+    target_w = max(wa, wb)
+    if ha == target_h and wa == target_w and hb == target_h and wb == target_w:
+        return arr_a, arr_b
+
+    out_a = np.full((target_h, target_w, 3), 255, dtype=np.uint8)
+    out_b = np.full((target_h, target_w, 3), 255, dtype=np.uint8)
+    out_a[:ha, :wa] = arr_a
+    out_b[:hb, :wb] = arr_b
+    return out_a, out_b
+
+
+def _encode_rgb_png(arr: np.ndarray) -> bytes:
+    """Encode an RGB uint8 numpy array directly to in-memory PNG bytes."""
+    buf = io.BytesIO()
+    Image.fromarray(arr, mode="RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _extract_visual_change_boxes(mask: np.ndarray) -> list[tuple[float, float, float, float]]:
+    """Group changed pixels into normalized bounding boxes using morphological dilation."""
+    if not np.any(mask):
+        return []
+    h, w = mask.shape
+    u8 = mask.astype(np.uint8) * 255
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 7))
+    dilated = cv2.dilate(u8, kernel, iterations=2)
+    contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    boxes: list[tuple[float, float, float, float]] = []
+    for cnt in contours:
+        x, y, bw, bh = cv2.boundingRect(cnt)
+        if bw * bh < 16:
+            continue
+        boxes.append((x / w, y / h, bw / w, bh / h))
+    boxes.sort(key=lambda b: (round(b[1], 3), round(b[0], 3)))
+    return boxes
+
+
+def _tint_and_box_image(
+    base_rgb: np.ndarray,
+    mask: np.ndarray,
+    tint_rgb: tuple[int, int, int],
+    bboxes: list[tuple[float, float, float, float]],
+    alpha: float = 0.38,
+) -> np.ndarray:
+    """Apply translucent color tint on changed pixels and crisp bounding boxes."""
+    out = base_rgb.astype(np.float32).copy()
+    if np.any(mask):
+        tint = np.array(tint_rgb, dtype=np.float32)
+        out[mask] = out[mask] * (1.0 - alpha) + tint * alpha
+
+    pil_img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), mode="RGB")
+    if bboxes:
+        draw = ImageDraw.Draw(pil_img)
+        h, w = base_rgb.shape[:2]
+        for nx, ny, nw, nh in bboxes:
+            x0 = max(0, int(round(nx * w)))
+            y0 = max(0, int(round(ny * h)))
+            x1 = min(w - 1, int(round((nx + nw) * w)))
+            y1 = min(h - 1, int(round((ny + nh) * h)))
+            draw.rectangle([x0, y0, x1, y1], outline=tint_rgb, width=2)
+    return np.asarray(pil_img, dtype=np.uint8)
+
+
+def _compute_visual_diff_from_arrays(
+    arr_a: np.ndarray,
+    arr_b: np.ndarray,
+    has_a: bool,
+    has_b: bool,
+    sensitivity: int = 18,
+) -> dict:
+    """Compute pixel delta masks, bounding regions, and heatmap overlays for two arrays."""
+    arr_a, arr_b = _pad_to_common_canvas(arr_a, arr_b)
+    h, w = arr_a.shape[:2]
+    total_pixels = max(1, h * w)
+
+    if not has_a and has_b:
+        lum_b = arr_b.mean(axis=2)
+        added_mask = lum_b < 248
+        removed_mask = np.zeros((h, w), dtype=bool)
+        altered_mask = np.zeros((h, w), dtype=bool)
+        diff_mask = added_mask
+    elif has_a and not has_b:
+        lum_a = arr_a.mean(axis=2)
+        removed_mask = lum_a < 248
+        added_mask = np.zeros((h, w), dtype=bool)
+        altered_mask = np.zeros((h, w), dtype=bool)
+        diff_mask = removed_mask
+    else:
+        delta = np.abs(arr_a.astype(np.int16) - arr_b.astype(np.int16)).max(axis=2)
+        diff_mask = delta > max(1, int(sensitivity))
+        lum_a = arr_a.mean(axis=2)
+        lum_b = arr_b.mean(axis=2)
+        removed_mask = diff_mask & ((lum_a + 8.0) < lum_b)
+        added_mask = diff_mask & ((lum_b + 8.0) < lum_a)
+        altered_mask = diff_mask & ~removed_mask & ~added_mask
+
+    changed_pixels = int(np.count_nonzero(diff_mask))
+    pixel_diff_ratio = float(changed_pixels) / float(total_pixels)
+    visual_bboxes = _extract_visual_change_boxes(diff_mask)
+
+    rose = (239, 68, 68)
+    emerald = (16, 185, 129)
+    amber = (245, 158, 11)
+
+    mask_a = removed_mask | altered_mask
+    mask_b = added_mask | altered_mask
+    boxes_a = _extract_visual_change_boxes(mask_a) if np.any(mask_a) else []
+    boxes_b = _extract_visual_change_boxes(mask_b) if np.any(mask_b) else []
+
+    annotated_a = _tint_and_box_image(arr_a, mask_a, rose, boxes_a, alpha=0.38)
+    annotated_b = _tint_and_box_image(arr_b, mask_b, emerald, boxes_b, alpha=0.38)
+
+    # Unified visual heatmap: dimmed average canvas + vivid semantic delta colors
+    gray_a = arr_a.mean(axis=2, keepdims=True)
+    gray_b = arr_b.mean(axis=2, keepdims=True)
+    base_bg = np.repeat((gray_a * 0.5 + gray_b * 0.5), 3, axis=2)
+    # Soften background contrast on changed areas so delta colors pop cleanly
+    heatmap = (base_bg * 0.72 + 255.0 * 0.28).astype(np.float32)
+    if np.any(altered_mask):
+        heatmap[altered_mask] = heatmap[altered_mask] * 0.35 + np.array(amber, dtype=np.float32) * 0.65
+    if np.any(removed_mask):
+        heatmap[removed_mask] = heatmap[removed_mask] * 0.28 + np.array(rose, dtype=np.float32) * 0.72
+    if np.any(added_mask):
+        heatmap[added_mask] = heatmap[added_mask] * 0.28 + np.array(emerald, dtype=np.float32) * 0.72
+
+    heatmap_u8 = np.clip(heatmap, 0, 255).astype(np.uint8)
+    if visual_bboxes:
+        pil_hm = Image.fromarray(heatmap_u8, mode="RGB")
+        draw = ImageDraw.Draw(pil_hm)
+        for nx, ny, nw, nh in visual_bboxes:
+            x0 = max(0, int(round(nx * w)))
+            y0 = max(0, int(round(ny * h)))
+            x1 = min(w - 1, int(round((nx + nw) * w)))
+            y1 = min(h - 1, int(round((ny + nh) * h)))
+            draw.rectangle([x0, y0, x1, y1], outline=(59, 130, 246), width=1)
+        heatmap_u8 = np.asarray(pil_hm, dtype=np.uint8)
+
+    return {
+        "png_a_raw_bytes": _encode_rgb_png(arr_a),
+        "png_b_raw_bytes": _encode_rgb_png(arr_b),
+        "png_a_bytes": _encode_rgb_png(annotated_a),
+        "png_b_bytes": _encode_rgb_png(annotated_b),
+        "png_overlay_bytes": _encode_rgb_png(heatmap_u8),
+        "canvas_width": float(w),
+        "canvas_height": float(h),
+        "changed_pixels": changed_pixels,
+        "total_pixels": total_pixels,
+        "pixel_diff_ratio": pixel_diff_ratio,
+        "visual_regions_count": len(visual_bboxes),
+        "visual_bboxes": visual_bboxes,
+    }
+
+
+def compute_page_visual_diff(
+    file_a: str | Path,
+    file_b: str | Path,
+    page_index: int = 0,
+    dpi: int = 110,
+    sensitivity: int = 18,
+    max_width: int = 460,
+    max_height: int = 620,
+) -> dict:
+    """Render page `page_index` from both PDFs and compute visual pixel diff heatmaps."""
+    if page_index < 0:
+        raise IndexError("Page index must be >= 0.")
+
+    with _open_readable_pdf(file_a) as doc_a, _open_readable_pdf(file_b) as doc_b:
+        max_pages = max(doc_a.page_count, doc_b.page_count)
+        if page_index >= max_pages:
+            raise IndexError(f"Page index {page_index} out of bounds (max pages: {max_pages}).")
+
+        page_a = doc_a[page_index] if page_index < doc_a.page_count else None
+        page_b = doc_b[page_index] if page_index < doc_b.page_count else None
+
+        # Use whichever page is present as fallback size for missing-page placeholder
+        fallback_w, fallback_h = 420, 560
+        if page_a is not None:
+            arr_a, _, _ = _render_page_rgb_array(page_a, dpi, max_width, max_height)
+            fallback_w, fallback_h = arr_a.shape[1], arr_a.shape[0]
+            if page_b is not None:
+                arr_b, _, _ = _render_page_rgb_array(page_b, dpi, max_width, max_height)
+            else:
+                arr_b, _, _ = _render_page_rgb_array(None, dpi, max_width, max_height, (fallback_w, fallback_h))
+        else:
+            arr_b, _, _ = _render_page_rgb_array(page_b, dpi, max_width, max_height)
+            fallback_w, fallback_h = arr_b.shape[1], arr_b.shape[0]
+            arr_a, _, _ = _render_page_rgb_array(None, dpi, max_width, max_height, (fallback_w, fallback_h))
+
+        result = _compute_visual_diff_from_arrays(
+            arr_a,
+            arr_b,
+            has_a=page_a is not None,
+            has_b=page_b is not None,
+            sensitivity=sensitivity,
+        )
+        result["page_index"] = page_index
+        result["has_page_a"] = page_a is not None
+        result["has_page_b"] = page_b is not None
+        result["page_count_a"] = doc_a.page_count
+        result["page_count_b"] = doc_b.page_count
+        result["max_pages"] = max_pages
+        return result
+
+
+def _extract_ordered_words(page: fitz.Page | None) -> list[tuple[float, float, float, float, str, int, int, int]]:
+    """Extract sorted word tuples (x0, y0, x1, y1, word, block_no, line_no, word_no)."""
+    if page is None:
+        return []
+    raw = page.get_text("words", sort=True)
+    return [
+        (float(w[0]), float(w[1]), float(w[2]), float(w[3]), str(w[4]), int(w[5]), int(w[6]), int(w[7]))
+        for w in raw
+        if str(w[4]).strip()
+    ]
+
+
+def _merge_word_rects_by_line(
+    word_slice: list[tuple[float, float, float, float, str, int, int, int]],
+    page_width: float,
+    page_height: float,
+) -> list[tuple[float, float, float, float]]:
+    """Merge contiguous word bounding boxes on the same line into normalized rects."""
+    if not word_slice:
+        return []
+    pw = max(float(page_width), 1.0)
+    ph = max(float(page_height), 1.0)
+
+    merged_pdf_rects: list[list[float]] = []
+    prev_line_key: tuple[int, int] | None = None
+    for x0, y0, x1, y1, _, block_no, line_no, _ in word_slice:
+        line_key = (block_no, line_no)
+        if merged_pdf_rects and line_key == prev_line_key:
+            cur = merged_pdf_rects[-1]
+            cur[0] = min(cur[0], x0)
+            cur[1] = min(cur[1], y0)
+            cur[2] = max(cur[2], x1)
+            cur[3] = max(cur[3], y1)
+        else:
+            merged_pdf_rects.append([x0, y0, x1, y1])
+            prev_line_key = line_key
+
+    norm_rects: list[tuple[float, float, float, float]] = []
+    for x0, y0, x1, y1 in merged_pdf_rects:
+        nx = max(0.0, min(1.0, x0 / pw))
+        ny = max(0.0, min(1.0, y0 / ph))
+        nw = max(0.008, min(1.0 - nx, (x1 - x0) / pw))
+        nh = max(0.008, min(1.0 - ny, (y1 - y0) / ph))
+        norm_rects.append((nx, ny, nw, nh))
+    return norm_rects
+
+
+def _truncate_snippet(text: str, limit: int = 80) -> str:
+    clean = " ".join(text.split())
+    if len(clean) <= limit:
+        return clean
+    return clean[: limit - 1].rstrip() + "…"
+
+
+def _diff_page_words(
+    page_a: fitz.Page | None,
+    page_b: fitz.Page | None,
+    page_index: int,
+    change_id_start: int = 1,
+) -> dict:
+    """Compute token-level difflib SequenceMatcher changes and bounding rects for one page."""
+    words_a = _extract_ordered_words(page_a)
+    words_b = _extract_ordered_words(page_b)
+    tokens_a = [w[4] for w in words_a]
+    tokens_b = [w[4] for w in words_b]
+
+    pw_a = float(page_a.rect.width) if page_a is not None else 595.0
+    ph_a = float(page_a.rect.height) if page_a is not None else 842.0
+    pw_b = float(page_b.rect.width) if page_b is not None else 595.0
+    ph_b = float(page_b.rect.height) if page_b is not None else 842.0
+
+    matcher = difflib.SequenceMatcher(None, tokens_a, tokens_b, autojunk=False)
+    changes: list[DiffTextChange] = []
+    highlights_a: list[dict] = []
+    highlights_b: list[dict] = []
+    additions = 0
+    deletions = 0
+    modifications = 0
+    next_id = change_id_start
+
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+
+        slice_a = words_a[i1:i2]
+        slice_b = words_b[j1:j2]
+        text_a = " ".join(w[4] for w in slice_a)
+        text_b = " ".join(w[4] for w in slice_b)
+        rects_a = _merge_word_rects_by_line(slice_a, pw_a, ph_a)
+        rects_b = _merge_word_rects_by_line(slice_b, pw_b, ph_b)
+
+        if tag == "insert":
+            ctype = "added"
+            additions += 1
+            snippet = f"+ {_truncate_snippet(text_b)}"
+        elif tag == "delete":
+            ctype = "deleted"
+            deletions += 1
+            snippet = f"- {_truncate_snippet(text_a)}"
+        else:
+            ctype = "modified"
+            modifications += 1
+            snippet = f"{_truncate_snippet(text_a, 36)} -> {_truncate_snippet(text_b, 36)}"
+
+        change = DiffTextChange(
+            change_id=next_id,
+            change_type=ctype,
+            page_a=page_index if page_a is not None else None,
+            page_b=page_index if page_b is not None else None,
+            text_a=text_a,
+            text_b=text_b,
+            norm_rects_a=rects_a,
+            norm_rects_b=rects_b,
+            snippet=snippet,
+        )
+        changes.append(change)
+
+        for r in rects_a:
+            highlights_a.append(
+                {
+                    "change_id": next_id,
+                    "change_type": ctype,
+                    "norm_rect": r,
+                    "snippet": snippet,
+                }
+            )
+        for r in rects_b:
+            highlights_b.append(
+                {
+                    "change_id": next_id,
+                    "change_type": ctype,
+                    "norm_rect": r,
+                    "snippet": snippet,
+                }
+            )
+        next_id += 1
+
+    return {
+        "page_index": page_index,
+        "changes": changes,
+        "additions": additions,
+        "deletions": deletions,
+        "modifications": modifications,
+        "highlights_a": highlights_a,
+        "highlights_b": highlights_b,
+        "word_count_a": len(tokens_a),
+        "word_count_b": len(tokens_b),
+        "next_change_id": next_id,
+    }
+
+
+def compute_page_text_diff(
+    file_a: str | Path,
+    file_b: str | Path,
+    page_index: int = 0,
+) -> dict:
+    """Compute textual differences and highlighted bounding rects for a specific page."""
+    if page_index < 0:
+        raise IndexError("Page index must be >= 0.")
+
+    with _open_readable_pdf(file_a) as doc_a, _open_readable_pdf(file_b) as doc_b:
+        max_pages = max(doc_a.page_count, doc_b.page_count)
+        if page_index >= max_pages:
+            raise IndexError(f"Page index {page_index} out of bounds (max pages: {max_pages}).")
+
+        page_a = doc_a[page_index] if page_index < doc_a.page_count else None
+        page_b = doc_b[page_index] if page_index < doc_b.page_count else None
+        res = _diff_page_words(page_a, page_b, page_index=page_index)
+        res["has_page_a"] = page_a is not None
+        res["has_page_b"] = page_b is not None
+        res["max_pages"] = max_pages
+        return res
+
+
+def format_diff_summary_label(additions: int, deletions: int, modifications: int = 0) -> str:
+    """Format human-readable change ledger summary like '12 additions, 3 deletions'."""
+    parts: list[str] = []
+    if additions or deletions or modifications:
+        parts.append(f"{additions} addition{'s' if additions != 1 else ''}")
+        parts.append(f"{deletions} deletion{'s' if deletions != 1 else ''}")
+        if modifications > 0:
+            parts.append(f"{modifications} modification{'s' if modifications != 1 else ''}")
+        return ", ".join(parts)
+    return "0 additions, 0 deletions"
+
+
+def compare_pdf_documents(
+    file_a: str | Path,
+    file_b: str | Path,
+    dpi: int = 96,
+    sensitivity: int = 18,
+    progress_callback: Callable[[int, int, str], None] | None = None,
+) -> dict:
+    """Run full document visual + textual comparison across every page of two PDFs."""
+    meta = inspect_pdf_pair(file_a, file_b)
+    max_pages = meta["max_pages"]
+
+    all_changes: list[DiffTextChange] = []
+    page_metrics: list[PageDiffMetrics] = []
+    total_additions = 0
+    total_deletions = 0
+    total_modifications = 0
+    next_id = 1
+    diff_ratios: list[float] = []
+
+    with _open_readable_pdf(file_a) as doc_a, _open_readable_pdf(file_b) as doc_b:
+        for idx in range(max_pages):
+            if progress_callback:
+                progress_callback(idx + 1, max(max_pages, 1), f"Comparing page {idx + 1} of {max_pages}...")
+
+            page_a = doc_a[idx] if idx < doc_a.page_count else None
+            page_b = doc_b[idx] if idx < doc_b.page_count else None
+
+            text_res = _diff_page_words(page_a, page_b, page_index=idx, change_id_start=next_id)
+            next_id = text_res["next_change_id"]
+            all_changes.extend(text_res["changes"])
+            total_additions += text_res["additions"]
+            total_deletions += text_res["deletions"]
+            total_modifications += text_res["modifications"]
+
+            if page_a is not None:
+                arr_a, _, _ = _render_page_rgb_array(page_a, dpi, max_width=680, max_height=900)
+                fb_size = (arr_a.shape[1], arr_a.shape[0])
+                if page_b is not None:
+                    arr_b, _, _ = _render_page_rgb_array(page_b, dpi, max_width=680, max_height=900)
+                else:
+                    arr_b, _, _ = _render_page_rgb_array(None, dpi, max_width=680, max_height=900, fallback_size=fb_size)
+            else:
+                arr_b, _, _ = _render_page_rgb_array(page_b, dpi, max_width=680, max_height=900)
+                fb_size = (arr_b.shape[1], arr_b.shape[0])
+                arr_a, _, _ = _render_page_rgb_array(None, dpi, max_width=680, max_height=900, fallback_size=fb_size)
+
+            vis_res = _compute_visual_diff_from_arrays(
+                arr_a,
+                arr_b,
+                has_a=page_a is not None,
+                has_b=page_b is not None,
+                sensitivity=sensitivity,
+            )
+            diff_ratios.append(vis_res["pixel_diff_ratio"])
+
+            if page_a is None and page_b is not None:
+                status = "added_page"
+            elif page_a is not None and page_b is None:
+                status = "removed_page"
+            elif (
+                vis_res["changed_pixels"] > 0
+                or text_res["additions"] > 0
+                or text_res["deletions"] > 0
+                or text_res["modifications"] > 0
+            ):
+                status = "changed"
+            else:
+                status = "identical"
+
+            page_metrics.append(
+                PageDiffMetrics(
+                    page_index=idx,
+                    has_page_a=page_a is not None,
+                    has_page_b=page_b is not None,
+                    pixel_diff_ratio=vis_res["pixel_diff_ratio"],
+                    changed_pixels=vis_res["changed_pixels"],
+                    total_pixels=vis_res["total_pixels"],
+                    visual_regions_count=vis_res["visual_regions_count"],
+                    additions=text_res["additions"],
+                    deletions=text_res["deletions"],
+                    modifications=text_res["modifications"],
+                    status=status,
+                )
+            )
+
+    pages_changed = sum(1 for pm in page_metrics if pm.status != "identical")
+    pages_identical = len(page_metrics) - pages_changed
+    avg_ratio = sum(diff_ratios) / max(len(diff_ratios), 1)
+    summary_label = format_diff_summary_label(total_additions, total_deletions, total_modifications)
+
+    return {
+        "meta": meta,
+        "total_additions": total_additions,
+        "total_deletions": total_deletions,
+        "total_modifications": total_modifications,
+        "total_changes": len(all_changes),
+        "pages_changed": pages_changed,
+        "pages_identical": pages_identical,
+        "avg_pixel_diff_ratio": avg_ratio,
+        "summary_label": summary_label,
+        "page_metrics": page_metrics,
+        "changes": all_changes,
+    }
+
+
+def export_diff_report_pdf(
+    file_a: str | Path,
+    file_b: str | Path,
+    output_path: str | Path,
+    comparison: dict | None = None,
+    dpi: int = 110,
+    sensitivity: int = 18,
+    progress_callback: Callable[[int, int, str], None] | None = None,
+) -> dict:
+    """Export a comprehensive multi-page PDF Difference Report with ledger and visual diffs."""
+    if comparison is None:
+        comparison = compare_pdf_documents(
+            file_a,
+            file_b,
+            dpi=dpi,
+            sensitivity=sensitivity,
+            progress_callback=progress_callback,
+        )
+
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    meta = comparison["meta"]
+    page_metrics: list[PageDiffMetrics] = comparison["page_metrics"]
+    changes: list[DiffTextChange] = comparison["changes"]
+
+    with fitz.open() as report:
+        # --- Page 1: Executive Summary & Per-Page Breakdown ---
+        page = report.new_page(width=595, height=842)
+        y = 44.0
+
+        # Header block
+        page.draw_rect(fitz.Rect(36, 32, 559, 98), color=(0.23, 0.51, 0.96), fill=(0.07, 0.10, 0.16), width=1.2)
+        page.insert_text((48, 56), "PDF-Ops Document Comparison Report", fontsize=16, color=(0.97, 0.98, 0.99))
+        page.insert_text(
+            (48, 76),
+            f"Generated {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  |  Summary: {comparison['summary_label']}",
+            fontsize=9.5,
+            color=(0.58, 0.64, 0.72),
+        )
+        y = 118.0
+
+        # File A vs File B metadata box
+        page.draw_rect(fitz.Rect(36, y, 559, y + 66), color=(0.78, 0.82, 0.88), fill=(0.97, 0.98, 0.99), width=0.8)
+        page.insert_text(
+            (48, y + 18),
+            f"Version A (Baseline): {meta['name_a']}  ({meta['page_count_a']} pages, SHA256: {meta['sha256_a'][:12]})",
+            fontsize=9.5,
+            color=(0.06, 0.09, 0.16),
+        )
+        page.insert_text(
+            (48, y + 36),
+            f"Version B (Revised):  {meta['name_b']}  ({meta['page_count_b']} pages, SHA256: {meta['sha256_b'][:12]})",
+            fontsize=9.5,
+            color=(0.06, 0.09, 0.16),
+        )
+        page.insert_text(
+            (48, y + 54),
+            f"Pages Changed: {comparison['pages_changed']} / {meta['max_pages']}   |   "
+            f"Avg Visual Delta: {comparison['avg_pixel_diff_ratio'] * 100:.2f}%   |   "
+            f"Text Changes: {comparison['total_changes']}",
+            fontsize=9.5,
+            color=(0.23, 0.51, 0.96),
+        )
+        y += 84.0
+
+        # Per-page breakdown table
+        page.insert_text((36, y), "Page-by-Page Overview", fontsize=12, color=(0.06, 0.09, 0.16))
+        y += 14.0
+        page.draw_rect(fitz.Rect(36, y, 559, y + 20), fill=(0.91, 0.93, 0.96), color=(0.8, 0.84, 0.88), width=0.5)
+        page.insert_text((44, y + 14), "Page", fontsize=8.5, color=(0.2, 0.25, 0.35))
+        page.insert_text((95, y + 14), "Status", fontsize=8.5, color=(0.2, 0.25, 0.35))
+        page.insert_text((195, y + 14), "Additions", fontsize=8.5, color=(0.06, 0.55, 0.35))
+        page.insert_text((275, y + 14), "Deletions", fontsize=8.5, color=(0.80, 0.18, 0.18))
+        page.insert_text((355, y + 14), "Modified", fontsize=8.5, color=(0.75, 0.45, 0.04))
+        page.insert_text((435, y + 14), "Visual Delta", fontsize=8.5, color=(0.2, 0.25, 0.35))
+        y += 22.0
+
+        for pm in page_metrics:
+            if y > 775:
+                page = report.new_page(width=595, height=842)
+                y = 44.0
+            page.draw_line(fitz.Point(36, y + 16), fitz.Point(559, y + 16), color=(0.90, 0.92, 0.95), width=0.5)
+            page.insert_text((44, y + 12), f"P.{pm.page_index + 1}", fontsize=8.5, color=(0.1, 0.12, 0.18))
+            page.insert_text((95, y + 12), pm.status.replace("_", " ").title(), fontsize=8.5, color=(0.1, 0.12, 0.18))
+            page.insert_text((195, y + 12), str(pm.additions), fontsize=8.5, color=(0.06, 0.55, 0.35))
+            page.insert_text((275, y + 12), str(pm.deletions), fontsize=8.5, color=(0.80, 0.18, 0.18))
+            page.insert_text((355, y + 12), str(pm.modifications), fontsize=8.5, color=(0.75, 0.45, 0.04))
+            page.insert_text((435, y + 12), f"{pm.pixel_diff_ratio * 100:.2f}% ({pm.visual_regions_count} regions)", fontsize=8.5, color=(0.2, 0.25, 0.35))
+            y += 18.0
+
+        # --- Textual Change Ledger ---
+        y += 18.0
+        if y > 740:
+            page = report.new_page(width=595, height=842)
+            y = 44.0
+
+        page.insert_text((36, y), f"Textual Change Ledger ({len(changes)} entries)", fontsize=12, color=(0.06, 0.09, 0.16))
+        y += 16.0
+
+        if not changes:
+            page.insert_text((36, y + 10), "No textual differences were detected between Version A and Version B.", fontsize=9.5, color=(0.35, 0.4, 0.48))
+        else:
+            for ch in changes:
+                if y > 770:
+                    page = report.new_page(width=595, height=842)
+                    y = 44.0
+                    page.insert_text((36, y), "Textual Change Ledger (continued)", fontsize=11, color=(0.2, 0.25, 0.35))
+                    y += 18.0
+
+                badge_col = (
+                    (0.06, 0.58, 0.35)
+                    if ch.change_type == "added"
+                    else ((0.82, 0.20, 0.20) if ch.change_type == "deleted" else (0.80, 0.48, 0.04))
+                )
+                pg_num = (ch.page_b if ch.page_b is not None else (ch.page_a or 0)) + 1
+                page.draw_rect(fitz.Rect(36, y, 559, y + 22), color=(0.88, 0.90, 0.94), fill=(0.99, 0.99, 1.0), width=0.5)
+                page.insert_text((42, y + 14), f"#{ch.change_id}", fontsize=8.5, color=(0.3, 0.35, 0.45))
+                page.insert_text((74, y + 14), ch.change_type.upper(), fontsize=8, color=badge_col)
+                page.insert_text((135, y + 14), f"P.{pg_num}", fontsize=8.5, color=(0.3, 0.35, 0.45))
+                page.insert_text((172, y + 14), _truncate_snippet(ch.snippet, 72), fontsize=8.5, color=(0.08, 0.10, 0.15))
+                y += 25.0
+
+        # --- Visual Diff Pages (render changed pages, or page 1 if identical) ---
+        pages_to_render = [pm.page_index for pm in page_metrics if pm.status != "identical"]
+        if not pages_to_render and meta["max_pages"] > 0:
+            pages_to_render = [0]
+
+        total_render = len(pages_to_render)
+        for render_idx, p_idx in enumerate(pages_to_render, start=1):
+            if progress_callback:
+                progress_callback(render_idx, max(total_render, 1), f"Rendering visual diff page {p_idx + 1}...")
+
+            vis = compute_page_visual_diff(
+                file_a,
+                file_b,
+                page_index=p_idx,
+                dpi=dpi,
+                sensitivity=sensitivity,
+                max_width=520,
+                max_height=680,
+            )
+            pm = page_metrics[p_idx]
+            vpage = report.new_page(width=595, height=842)
+            vpage.insert_text(
+                (36, 40),
+                f"Visual Comparison — Page {p_idx + 1}  ({pm.status.replace('_', ' ').title()}, "
+                f"Delta: {pm.pixel_diff_ratio * 100:.2f}%, {pm.visual_regions_count} region(s))",
+                fontsize=11.5,
+                color=(0.06, 0.09, 0.16),
+            )
+            vpage.insert_text((36, 62), "Version A (Removed/Altered in Rose)", fontsize=8.5, color=(0.82, 0.20, 0.20))
+            vpage.insert_text((308, 62), "Version B (Added/Altered in Emerald)", fontsize=8.5, color=(0.06, 0.58, 0.35))
+
+            rect_a = fitz.Rect(36, 70, 286, 400)
+            rect_b = fitz.Rect(308, 70, 558, 400)
+            vpage.draw_rect(rect_a, color=(0.82, 0.85, 0.90), width=0.7)
+            vpage.draw_rect(rect_b, color=(0.82, 0.85, 0.90), width=0.7)
+            vpage.insert_image(rect_a, stream=vis["png_a_bytes"], keep_proportion=True)
+            vpage.insert_image(rect_b, stream=vis["png_b_bytes"], keep_proportion=True)
+
+            vpage.insert_text((36, 422), "Unified Visual Diff Heatmap Overlay", fontsize=9.5, color=(0.23, 0.51, 0.96))
+            rect_hm = fitz.Rect(110, 432, 485, 800)
+            vpage.draw_rect(rect_hm, color=(0.82, 0.85, 0.90), width=0.7)
+            vpage.insert_image(rect_hm, stream=vis["png_overlay_bytes"], keep_proportion=True)
+
+        report_pages = report.page_count
+        report.save(str(out), garbage=3, deflate=True)
+
+    return {
+        "output_path": str(out),
+        "report_pages": report_pages,
+        "total_additions": comparison["total_additions"],
+        "total_deletions": comparison["total_deletions"],
+        "total_modifications": comparison["total_modifications"],
+        "pages_changed": comparison["pages_changed"],
+        "summary_label": comparison["summary_label"],
+    }
+
 
 
 

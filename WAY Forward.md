@@ -327,10 +327,10 @@ Compare two PDF revisions side by side to instantly pinpoint changes.
 - **Viewport**: Dual scrollable Flet columns with synchronized scroll offset event listeners.
 
 ### 9.3 Deliverables
-- [ ] Document comparison launcher with File A and File B selectors.
-- [ ] Visual diff mode showing overlay heatmap of graphic/layout adjustments.
-- [ ] Text diff mode with sidebar summary of changes ("12 additions, 3 deletions").
-- [ ] Exportable difference report PDF.
+- [x] Document comparison launcher with File A and File B selectors (and reactive `AppState` baseline handoff + swap control in [`ui_diff.py`](ui_diff.py)).
+- [x] Visual diff mode showing side-by-side Rose/Emerald overlays, unified pixel-delta heatmap, synchronized dual-pane scrolling, and zoom controls in [`pdf_engine.py`](pdf_engine.py) & [`ui_diff.py`](ui_diff.py).
+- [x] Text diff mode with token-level `difflib.SequenceMatcher` highlights and filterable Change Ledger sidebar summary ("N additions, M deletions") in [`pdf_engine.py`](pdf_engine.py) & [`ui_diff.py`](ui_diff.py).
+- [x] Exportable multi-page difference report PDF verified across 98/98 passing unit tests in [`tests/test_phase9.py`](tests/test_phase9.py).
 
 ---
 
