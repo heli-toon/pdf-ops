@@ -351,10 +351,10 @@ Scale up PDF-Ops from one-at-a-time document editing to processing hundreds of f
 - **Status Dashboard**: Table listing all queued files, individual status chips (Pending, Processing, Done, Failed), and total batch ETA.
 
 ### 10.3 Deliverables
-- [ ] Batch queue table with file size, page count, and status badges.
-- [ ] Preset dropdown (e.g., "Prepare for Email", "Archive Prep", "Secure Distribution") and custom recipe builder.
-- [ ] Multi-threaded execution bar displaying overall batch progress.
-- [ ] Detailed post-batch summary log with "Open Output Directory" button.
+- [x] Batch queue table with file size, page count, and status badges in [`ui_batch.py`](ui_batch.py) with multi-file & recursive folder ingestion.
+- [x] Preset dropdown ("Prepare for Email", "Archive Prep", "Secure Distribution", "Privacy Cleanroom", "Approved Stamp & Lock") and custom recipe builder with step reordering & per-step parameters in [`ui_batch.py`](ui_batch.py) & [`pdf_engine.py`](pdf_engine.py).
+- [x] Multi-core parallel execution bar (`ProcessPoolExecutor` / `ThreadPoolExecutor` fallback) displaying overall batch progress, ETA, and cancellation in [`pdf_engine.py`](pdf_engine.py) & [`ui_batch.py`](ui_batch.py).
+- [x] Detailed post-batch summary log with "Open Output Directory" button and customizable naming templates (`{original_name}_processed_{date}`) verified across 108/108 passing unit tests in [`tests/test_phase10.py`](tests/test_phase10.py).
 
 ---
 

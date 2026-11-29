@@ -139,10 +139,25 @@ class QuickActionsView:
                                 spacing=2,
                                 expand=True,
                             ),
-                            ft.OutlinedButton(
-                                "Open Merge & Split",
-                                icon=ft.Icons.CALL_MERGE,
-                                on_click=lambda e: self.navigate_callback("merge"),
+                            ft.Row(
+                                [
+                                    ft.OutlinedButton(
+                                        "Merge & Split",
+                                        icon=ft.Icons.CALL_MERGE,
+                                        on_click=lambda e: self.navigate_callback("merge"),
+                                    ),
+                                    ft.FilledButton(
+                                        "Open Batch Pipeline",
+                                        icon=ft.Icons.AUTO_AWESOME_MOTION,
+                                        on_click=lambda e: self.navigate_callback("batch"),
+                                        style=ft.ButtonStyle(
+                                            bgcolor=ThemeTokens.ACCENT_PRIMARY,
+                                            color=ft.Colors.WHITE,
+                                            shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
+                                        ),
+                                    ),
+                                ],
+                                spacing=8,
                             ),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,

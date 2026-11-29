@@ -6,6 +6,7 @@ all files on the local machine and raise useful exceptions for the UI to show.
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime
 import difflib
@@ -18,6 +19,9 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
+import threading
+import time
 import uuid
 from collections.abc import Callable
 
@@ -3432,6 +3436,941 @@ def export_diff_report_pdf(
         "pages_changed": comparison["pages_changed"],
         "summary_label": comparison["summary_label"],
     }
+
+
+# ---------------------------------------------------------------------------
+# Phase 10: Batch Automation & Multi-File Pipeline
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class PipelineStep:
+    """Single configurable operation inside a batch automation recipe."""
+
+    step_id: str
+    label: str
+    params: dict[str, object] = field(default_factory=dict)
+    enabled: bool = True
+    uid: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
+
+
+@dataclass
+class BatchQueueItem:
+    """Descriptor and execution outcome for a single queued batch document."""
+
+    source_path: str
+    filename: str
+    file_size: int
+    page_count: int | None = None
+    is_encrypted: bool = False
+    status: str = "pending"  # pending | processing | done | failed | skipped
+    output_path: str | None = None
+    output_size: int | None = None
+    duration_ms: float = 0.0
+    error: str | None = None
+    step_logs: list[str] = field(default_factory=list)
+
+
+BATCH_STEP_CATALOG: dict[str, dict[str, object]] = {
+    "decrypt": {
+        "label": "Decrypt PDF",
+        "description": "Unlock password-protected PDFs before downstream steps",
+        "default_params": {"password": ""},
+    },
+    "compress": {
+        "label": "Compress & Optimize",
+        "description": "Clean streams, subset fonts, and optionally downsample images",
+        "default_params": {"level": "medium"},
+    },
+    "rotate": {
+        "label": "Rotate Pages",
+        "description": "Rotate all pages clockwise by 90°, 180°, or 270°",
+        "default_params": {"angle": 90},
+    },
+    "crop": {
+        "label": "Crop Margins",
+        "description": "Trim uniform page margins (percentage of page dimensions)",
+        "default_params": {"left": 0.05, "top": 0.05, "right": 0.05, "bottom": 0.05},
+    },
+    "watermark": {
+        "label": "Add Watermark",
+        "description": "Overlay diagonal or horizontal watermark across every page",
+        "default_params": {
+            "text": "CONFIDENTIAL",
+            "opacity": 0.25,
+            "angle": 45,
+            "font_size": 48,
+            "color_hex": "#DC2626",
+            "overlay": True,
+        },
+    },
+    "stamp": {
+        "label": "Apply Rubber Stamp",
+        "description": "Stamp APPROVED / CONFIDENTIAL / FINAL / PAID / DRAFT badge",
+        "default_params": {
+            "preset": "APPROVED",
+            "color_hex": "#047857",
+            "operator": "",
+            "include_date": True,
+            "page_scope": "first",
+            "position": "top-right",
+        },
+    },
+    "auto_redact": {
+        "label": "Auto-Redact PII",
+        "description": "Permanently scrub Emails, Phones, SSNs, and Credit Cards",
+        "default_params": {
+            "patterns": ["email", "phone", "ssn", "credit_card"],
+            "custom_regex": "",
+            "redact_images": True,
+        },
+    },
+    "flatten_forms": {
+        "label": "Flatten AcroForms",
+        "description": "Bake interactive form fields into immutable static graphics",
+        "default_params": {},
+    },
+    "ocr": {
+        "label": "Offline OCR Layer",
+        "description": "Embed local Tesseract searchable text layer on scanned pages",
+        "default_params": {"language": "eng", "dpi": 150, "deskew": False, "binarize": False},
+    },
+    "sanitize_metadata": {
+        "label": "Sanitize Metadata",
+        "description": "Purge author info, timestamps, XMP XML, thumbnails & color profiles",
+        "default_params": {
+            "wipe_info": True,
+            "wipe_xmp": True,
+            "wipe_thumbnails": True,
+            "wipe_color_profiles": True,
+            "wipe_embedded_files": True,
+        },
+    },
+    "encrypt": {
+        "label": "Encrypt (AES-256)",
+        "description": "Lock output PDF with AES-256 password & permission flags",
+        "default_params": {
+            "user_password": "",
+            "owner_password": "",
+            "allow_printing": True,
+            "allow_copying": False,
+            "allow_editing": False,
+            "allow_annotations": True,
+            "allow_forms": True,
+        },
+    },
+}
+
+
+BATCH_RECIPE_PRESETS: dict[str, list[dict[str, object]]] = {
+    "Prepare for Email": [
+        {"step_id": "compress", "params": {"level": "medium"}},
+        {"step_id": "sanitize_metadata", "params": {"wipe_info": True, "wipe_xmp": True, "wipe_thumbnails": True, "wipe_color_profiles": True, "wipe_embedded_files": True}},
+    ],
+    "Archive Prep": [
+        {"step_id": "flatten_forms", "params": {}},
+        {"step_id": "compress", "params": {"level": "high"}},
+        {"step_id": "sanitize_metadata", "params": {"wipe_info": True, "wipe_xmp": True, "wipe_thumbnails": True, "wipe_color_profiles": True, "wipe_embedded_files": True}},
+    ],
+    "Secure Distribution": [
+        {"step_id": "compress", "params": {"level": "medium"}},
+        {"step_id": "watermark", "params": {"text": "CONFIDENTIAL", "opacity": 0.25, "angle": 45, "font_size": 48, "color_hex": "#DC2626", "overlay": True}},
+        {"step_id": "sanitize_metadata", "params": {"wipe_info": True, "wipe_xmp": True, "wipe_thumbnails": True, "wipe_color_profiles": True, "wipe_embedded_files": True}},
+        {"step_id": "encrypt", "params": {"user_password": "", "owner_password": "", "allow_printing": True, "allow_copying": False, "allow_editing": False, "allow_annotations": False, "allow_forms": False}},
+    ],
+    "Privacy Cleanroom": [
+        {"step_id": "auto_redact", "params": {"patterns": ["email", "phone", "ssn", "credit_card"], "custom_regex": "", "redact_images": True}},
+        {"step_id": "sanitize_metadata", "params": {"wipe_info": True, "wipe_xmp": True, "wipe_thumbnails": True, "wipe_color_profiles": True, "wipe_embedded_files": True}},
+        {"step_id": "compress", "params": {"level": "medium"}},
+    ],
+    "Approved Stamp & Lock": [
+        {"step_id": "stamp", "params": {"preset": "APPROVED", "color_hex": "#047857", "operator": "", "include_date": True, "page_scope": "first", "position": "top-right"}},
+        {"step_id": "flatten_forms", "params": {}},
+        {"step_id": "compress", "params": {"level": "medium"}},
+    ],
+    "Custom Recipe": [],
+}
+
+
+def make_pipeline_step(step_id: str, params: dict[str, object] | None = None, enabled: bool = True) -> PipelineStep:
+    """Create a PipelineStep populated with catalog defaults for step_id."""
+    if step_id not in BATCH_STEP_CATALOG:
+        raise ValueError(f"Unknown pipeline step '{step_id}'")
+    meta = BATCH_STEP_CATALOG[step_id]
+    merged_params = dict(meta["default_params"])  # type: ignore[arg-type]
+    if params:
+        for key, value in params.items():
+            merged_params[key] = list(value) if isinstance(value, list) else value
+    return PipelineStep(
+        step_id=step_id,
+        label=str(meta["label"]),
+        params=merged_params,
+        enabled=enabled,
+    )
+
+
+def build_preset_steps(preset_name: str) -> list[PipelineStep]:
+    """Return a fresh list of PipelineStep objects for a named recipe preset."""
+    blueprint = BATCH_RECIPE_PRESETS.get(preset_name)
+    if blueprint is None:
+        raise ValueError(f"Unknown batch preset '{preset_name}'")
+    return [
+        make_pipeline_step(str(entry["step_id"]), dict(entry.get("params", {})))  # type: ignore[arg-type]
+        for entry in blueprint
+    ]
+
+
+def _coerce_pipeline_step(step: PipelineStep | dict) -> PipelineStep:
+    if isinstance(step, PipelineStep):
+        return step
+    if isinstance(step, dict):
+        step_id = str(step["step_id"])
+        meta = BATCH_STEP_CATALOG.get(step_id, {"label": step_id, "default_params": {}})
+        merged = dict(meta["default_params"])  # type: ignore[arg-type]
+        merged.update(step.get("params") or {})
+        return PipelineStep(
+            step_id=step_id,
+            label=str(step.get("label") or meta["label"]),
+            params=merged,
+            enabled=bool(step.get("enabled", True)),
+            uid=str(step.get("uid") or uuid.uuid4().hex[:8]),
+        )
+    raise TypeError(f"Unsupported pipeline step specification: {type(step)!r}")
+
+
+def validate_pipeline_steps(steps: list[PipelineStep | dict]) -> list[PipelineStep]:
+    """Validate and normalize pipeline steps before executing a batch."""
+    coerced = [_coerce_pipeline_step(s) for s in steps]
+    enabled_steps = [s for s in coerced if s.enabled]
+    if not enabled_steps:
+        raise ValueError("Recipe must include at least one enabled pipeline step.")
+
+    for idx, step in enumerate(enabled_steps):
+        if step.step_id not in BATCH_STEP_CATALOG:
+            raise ValueError(f"Unsupported pipeline step '{step.step_id}'.")
+        if step.step_id == "watermark" and not str(step.params.get("text", "")).strip():
+            raise ValueError("Watermark step requires non-empty watermark text.")
+        if step.step_id == "encrypt":
+            user_pw = str(step.params.get("user_password", "") or "")
+            owner_pw = str(step.params.get("owner_password", "") or "")
+            if not user_pw and not owner_pw:
+                raise ValueError("Encrypt (AES-256) step requires a user or owner password.")
+            if idx < len(enabled_steps) - 1:
+                raise ValueError("Encrypt (AES-256) must be the final enabled step in the recipe.")
+    return enabled_steps
+
+
+def collect_batch_input_files(
+    inputs: list[str | Path],
+    recursive: bool = True,
+    extensions: tuple[str, ...] = (".pdf",),
+) -> list[str]:
+    """Discover and deduplicate matching files from mixed file and folder paths."""
+    allowed = {ext.lower() if ext.startswith(".") else f".{ext.lower()}" for ext in extensions}
+    seen: set[str] = set()
+    collected: list[str] = []
+
+    for raw in inputs:
+        if not raw:
+            continue
+        p = Path(raw)
+        if not p.exists():
+            continue
+        if p.is_file():
+            if p.suffix.lower() in allowed:
+                resolved = str(p.resolve())
+                if resolved not in seen:
+                    seen.add(resolved)
+                    collected.append(resolved)
+        elif p.is_dir():
+            iterator = p.rglob("*") if recursive else p.iterdir()
+            candidates = sorted(
+                (item for item in iterator if item.is_file() and item.suffix.lower() in allowed),
+                key=lambda item: str(item).lower(),
+            )
+            for item in candidates:
+                resolved = str(item.resolve())
+                if resolved not in seen:
+                    seen.add(resolved)
+                    collected.append(resolved)
+
+    return collected
+
+
+def inspect_batch_item(source_path: str | Path) -> BatchQueueItem:
+    """Inspect a queued PDF file and return a BatchQueueItem descriptor."""
+    p = Path(source_path)
+    if not p.exists() or not p.is_file():
+        return BatchQueueItem(
+            source_path=str(p),
+            filename=p.name,
+            file_size=0,
+            status="failed",
+            error=f"File not found: {p}",
+        )
+
+    size = p.stat().st_size
+    try:
+        meta = inspect_pdf(p)
+        return BatchQueueItem(
+            source_path=str(p),
+            filename=p.name,
+            file_size=size,
+            page_count=int(meta["page_count"]),
+            is_encrypted=bool(meta["is_encrypted"]),
+            status="pending",
+        )
+    except Exception as err:
+        return BatchQueueItem(
+            source_path=str(p),
+            filename=p.name,
+            file_size=size,
+            page_count=None,
+            is_encrypted=False,
+            status="failed",
+            error=str(err),
+        )
+
+
+def format_batch_output_filename(
+    source_path: str | Path,
+    template: str = "{original_name}_processed_{date}",
+    index: int = 1,
+    preset_name: str = "batch",
+    now: datetime | None = None,
+) -> str:
+    """Render an output PDF filename from a customizable naming template."""
+    src = Path(source_path)
+    stamp = now or datetime.now()
+    safe_preset = re.sub(r"[^A-Za-z0-9_-]+", "_", preset_name.strip().lower()).strip("_") or "batch"
+    tokens = {
+        "original_name": src.stem,
+        "date": stamp.strftime("%Y-%m-%d"),
+        "time": stamp.strftime("%H%M%S"),
+        "timestamp": stamp.strftime("%Y%m%d_%H%M%S"),
+        "index": f"{index:03d}",
+        "preset": safe_preset,
+        "ext": "pdf",
+    }
+
+    raw_template = (template or "{original_name}_processed_{date}").strip()
+    try:
+        rendered = raw_template.format(**tokens)
+    except KeyError as err:
+        raise ValueError(f"Unknown naming template token {err}. Supported: {', '.join(tokens.keys())}") from err
+
+    rendered = re.sub(r'[\\/:*?"<>|]+', "_", rendered).strip(" .")
+    if not rendered:
+        rendered = f"{src.stem}_processed"
+    if not rendered.lower().endswith(".pdf"):
+        rendered = f"{rendered}.pdf"
+    return rendered
+
+
+def _resolve_unique_output_path(output_dir: Path, filename: str, overwrite: bool = False) -> Path:
+    candidate = output_dir / filename
+    if overwrite or not candidate.exists():
+        return candidate
+    stem = candidate.stem
+    suffix = candidate.suffix or ".pdf"
+    counter = 1
+    while True:
+        alt = output_dir / f"{stem}_{counter}{suffix}"
+        if not alt.exists():
+            return alt
+        counter += 1
+
+
+def _pipeline_step_decrypt(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    password = str(params.get("password", "") or "")
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.needs_pass or doc.is_encrypted:
+            if doc.authenticate(password) == 0:
+                raise ValueError("Incorrect password for encrypted PDF.")
+            out_bytes = doc.tobytes(garbage=2, deflate=True)
+            return out_bytes, "Decrypt: unlocked encrypted PDF"
+    return pdf_bytes, "Decrypt: already unlocked (pass-through)"
+
+
+def _pipeline_step_compress(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    level = str(params.get("level", "medium") or "medium").lower()
+    before = len(pdf_bytes)
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted and doc.needs_pass:
+            raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+        if level == "high":
+            if hasattr(doc, "rewrite_images"):
+                try:
+                    doc.rewrite_images(dpi_threshold=180, dpi_target=120, quality=75)
+                except Exception:
+                    pass
+            out_bytes = doc.tobytes(garbage=4, clean=True, deflate=True, deflate_images=True, deflate_fonts=True)
+        elif level == "low":
+            out_bytes = doc.tobytes(garbage=2, clean=False, deflate=True)
+        else:
+            out_bytes = doc.tobytes(garbage=4, clean=True, deflate=True, deflate_images=True, deflate_fonts=True)
+    after = len(out_bytes)
+    pct = ((before - after) / before * 100.0) if before > 0 else 0.0
+    return out_bytes, f"Compress ({level}): {before / 1024:.1f} KB -> {after / 1024:.1f} KB ({pct:+.1f}%)"
+
+
+def _pipeline_step_rotate(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    angle = int(params.get("angle", 90)) % 360
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted and doc.needs_pass:
+            raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+        for page in doc:
+            page.set_rotation((page.rotation + angle) % 360)
+        out_bytes = doc.tobytes(garbage=3, deflate=True)
+        page_count = doc.page_count
+    return out_bytes, f"Rotate: +{angle}° applied to {page_count} page(s)"
+
+
+def _pipeline_step_crop(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    left = max(0.0, min(0.45, float(params.get("left", 0.05))))
+    top = max(0.0, min(0.45, float(params.get("top", 0.05))))
+    right = max(0.0, min(0.45, float(params.get("right", 0.05))))
+    bottom = max(0.0, min(0.45, float(params.get("bottom", 0.05))))
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted and doc.needs_pass:
+            raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+        for page in doc:
+            rect = page.rect
+            new_rect = fitz.Rect(
+                rect.x0 + rect.width * left,
+                rect.y0 + rect.height * top,
+                rect.x1 - rect.width * right,
+                rect.y1 - rect.height * bottom,
+            )
+            page.set_cropbox(new_rect)
+            page.set_mediabox(new_rect)
+        out_bytes = doc.tobytes(garbage=3, deflate=True)
+    return out_bytes, f"Crop margins: L={left:.0%} T={top:.0%} R={right:.0%} B={bottom:.0%}"
+
+
+def _pipeline_step_watermark(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    text = str(params.get("text", "CONFIDENTIAL") or "").strip()
+    if not text:
+        raise ValueError("Watermark text cannot be empty.")
+    font_size = max(8, int(params.get("font_size", 48)))
+    opacity = max(0.05, min(1.0, float(params.get("opacity", 0.25))))
+    angle = int(params.get("angle", 45))
+    overlay = bool(params.get("overlay", True))
+    rgb_255 = _parse_rgb_color(str(params.get("color_hex", "#DC2626")))
+    color = (rgb_255[0] / 255.0, rgb_255[1] / 255.0, rgb_255[2] / 255.0)
+
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted and doc.needs_pass:
+            raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+        for page in doc:
+            rect = page.rect
+            center = fitz.Point(rect.width / 2, rect.height / 2)
+            rot = angle if angle in (0, 90, 180, 270) else 0
+            morph = (center, fitz.Matrix(angle)) if angle not in (0, 90, 180, 270) else None
+            page.insert_text(
+                center,
+                text,
+                fontsize=font_size,
+                color=color,
+                fill_opacity=opacity,
+                stroke_opacity=opacity,
+                rotate=rot,
+                morph=morph,
+                overlay=overlay,
+            )
+        out_bytes = doc.tobytes(garbage=3, deflate=True)
+    return out_bytes, f"Watermark: '{text}' ({int(opacity * 100)}% opacity, {angle}°)"
+
+
+def _pipeline_step_sanitize_metadata(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted and doc.needs_pass:
+            raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+        report = _sanitize_open_document(
+            doc,
+            remove_info=bool(params.get("wipe_info", True)),
+            remove_xmp=bool(params.get("wipe_xmp", True)),
+            remove_thumbnails=bool(params.get("wipe_thumbnails", True)),
+            remove_color_profiles=bool(params.get("wipe_color_profiles", True)),
+            remove_embedded_files=bool(params.get("wipe_embedded_files", True)),
+        )
+        out_bytes = doc.tobytes(garbage=4, clean=True, deflate=True)
+    purged_items = (
+        len(report.get("removed_info_fields", {}))
+        + int(report.get("removed_thumbnails_count", 0))
+        + int(report.get("removed_color_profiles_count", 0))
+    )
+    return out_bytes, f"Sanitize Metadata: purged {purged_items} item(s), XMP={report.get('removed_xmp', False)}"
+
+
+def _pipeline_step_flatten_forms(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted and doc.needs_pass:
+            raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+        widget_count = sum(len(list(p.widgets())) for p in doc)
+        if widget_count == 0:
+            return pdf_bytes, "Flatten AcroForms: 0 interactive fields (no-op)"
+        doc.bake(annots=False, widgets=True)
+        out_bytes = doc.tobytes(garbage=3, deflate=True)
+    return out_bytes, f"Flatten AcroForms: baked {widget_count} field(s) into static graphics"
+
+
+def _pipeline_step_auto_redact(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    patterns = list(params.get("patterns") or ["email", "phone", "ssn", "credit_card"])  # type: ignore[arg-type]
+    custom_regex = str(params.get("custom_regex", "") or "").strip() or None
+    redact_images = bool(params.get("redact_images", True))
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_in = Path(tmp_dir) / "in.pdf"
+        tmp_out = Path(tmp_dir) / "out.pdf"
+        tmp_in.write_bytes(pdf_bytes)
+
+        matches = scan_pdf_patterns(tmp_in, patterns, custom_regex=custom_regex)
+        boxes: list[RedactionBox] = []
+        for m in matches:
+            for r in m.rects:
+                boxes.append(
+                    RedactionBox(
+                        id=uuid.uuid4().hex[:8],
+                        page_index=m.page_index,
+                        rect=r,
+                        label=m.category,
+                        category=m.category,
+                        matched_text=m.matched_text,
+                    )
+                )
+        if not boxes:
+            return pdf_bytes, "Auto-Redact PII: 0 pattern matches found (clean)"
+
+        res = apply_pdf_redactions(
+            tmp_in,
+            tmp_out,
+            boxes,
+            redact_images=redact_images,
+            sanitize_metadata=False,
+        )
+        return tmp_out.read_bytes(), (
+            f"Auto-Redact PII: permanently scrubbed {res['regions_applied']} region(s) "
+            f"across {res['pages_redacted']} page(s)"
+        )
+
+
+def _pipeline_step_stamp(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    preset = str(params.get("preset", "APPROVED") or "APPROVED").upper()
+    color_hex = str(params.get("color_hex", "#047857") or "#047857")
+    operator = str(params.get("operator", "") or "")
+    include_date = bool(params.get("include_date", True))
+    page_scope = str(params.get("page_scope", "first") or "first")
+    position = str(params.get("position", "top-right") or "top-right")
+
+    pos_map = {
+        "top-right": (0.74, 0.05),
+        "top-left": (0.04, 0.05),
+        "bottom-right": (0.74, 0.86),
+        "bottom-left": (0.04, 0.86),
+        "center": (0.39, 0.45),
+    }
+    nx, ny = pos_map.get(position, (0.74, 0.05))
+    stamp_bytes = render_stamp_image(
+        text=preset,
+        color_key=color_hex,
+        operator_name=operator,
+        include_date=include_date,
+        include_time=False,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_in = Path(tmp_dir) / "in.pdf"
+        tmp_out = Path(tmp_dir) / "out.pdf"
+        tmp_in.write_bytes(pdf_bytes)
+
+        with fitz.open(str(tmp_in)) as doc:
+            if doc.is_encrypted and doc.needs_pass:
+                raise ValueError("PDF is password-protected. Add a Decrypt step first.")
+            total_pages = doc.page_count
+
+        if total_pages == 0:
+            return pdf_bytes, "Apply Stamp: empty document (skipped)"
+
+        if page_scope == "all":
+            target_pages = list(range(total_pages))
+        elif page_scope == "last":
+            target_pages = [total_pages - 1]
+        else:
+            target_pages = [0]
+
+        placements = [
+            PlacementItem(
+                id=uuid.uuid4().hex[:8],
+                page_index=p_idx,
+                nx=nx,
+                ny=ny,
+                nw=0.22,
+                nh=0.09,
+                png_bytes=stamp_bytes,
+                kind="stamp",
+                label=preset,
+            )
+            for p_idx in target_pages
+        ]
+        apply_signatures_and_stamps(tmp_in, tmp_out, placements)
+        return tmp_out.read_bytes(), f"Apply Stamp: '{preset}' placed on {len(target_pages)} page(s)"
+
+
+def _pipeline_step_ocr(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    language = str(params.get("language", "eng") or "eng")
+    dpi = int(params.get("dpi", 150))
+    deskew = bool(params.get("deskew", False))
+    binarize = bool(params.get("binarize", False))
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_in = Path(tmp_dir) / "in.pdf"
+        tmp_out = Path(tmp_dir) / "out.pdf"
+        tmp_in.write_bytes(pdf_bytes)
+        report = generate_searchable_pdf(
+            tmp_in,
+            tmp_out,
+            language=language,
+            dpi=dpi,
+            deskew=deskew,
+            binarize=binarize,
+        )
+        return tmp_out.read_bytes(), (
+            f"Offline OCR ({language}, {dpi} DPI): processed {report['pages_processed']} page(s)"
+        )
+
+
+def _pipeline_step_encrypt(pdf_bytes: bytes, params: dict[str, object]) -> tuple[bytes, str]:
+    user_pw = str(params.get("user_password", "") or "")
+    owner_pw = str(params.get("owner_password", "") or "")
+    if not user_pw and not owner_pw:
+        raise ValueError("Encryption password cannot be empty.")
+
+    perms = 0
+    if params.get("allow_printing", True):
+        perms |= fitz.PDF_PERM_PRINT
+    if params.get("allow_copying", False):
+        perms |= fitz.PDF_PERM_COPY
+    if params.get("allow_editing", False):
+        perms |= fitz.PDF_PERM_MODIFY
+    if params.get("allow_annotations", True):
+        perms |= fitz.PDF_PERM_ANNOTATE
+    if params.get("allow_forms", True):
+        perms |= fitz.PDF_PERM_FORM
+
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        if doc.is_encrypted:
+            raise ValueError("Document is already encrypted.")
+        out_bytes = doc.tobytes(
+            encryption=fitz.PDF_ENCRYPT_AES_256,
+            owner_pw=owner_pw or user_pw,
+            user_pw=user_pw,
+            permissions=perms,
+            garbage=3,
+            deflate=True,
+        )
+    return out_bytes, "Encrypt (AES-256): applied password protection"
+
+
+_PIPELINE_STEP_HANDLERS: dict[str, Callable[[bytes, dict[str, object]], tuple[bytes, str]]] = {
+    "decrypt": _pipeline_step_decrypt,
+    "compress": _pipeline_step_compress,
+    "rotate": _pipeline_step_rotate,
+    "crop": _pipeline_step_crop,
+    "watermark": _pipeline_step_watermark,
+    "stamp": _pipeline_step_stamp,
+    "auto_redact": _pipeline_step_auto_redact,
+    "flatten_forms": _pipeline_step_flatten_forms,
+    "ocr": _pipeline_step_ocr,
+    "sanitize_metadata": _pipeline_step_sanitize_metadata,
+    "encrypt": _pipeline_step_encrypt,
+}
+
+
+def run_pipeline_on_file(
+    source_path: str | Path,
+    output_path: str | Path,
+    steps: list[PipelineStep | dict],
+    overwrite: bool = False,
+) -> BatchQueueItem:
+    """Execute a validated sequence of pipeline steps on a single PDF file."""
+    t0 = time.perf_counter()
+    src = Path(source_path)
+    out = Path(output_path)
+
+    if not src.exists() or not src.is_file():
+        return BatchQueueItem(
+            source_path=str(src),
+            filename=src.name,
+            file_size=0,
+            status="failed",
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+            error=f"Source file not found: {src}",
+        )
+
+    file_size = src.stat().st_size
+    page_count: int | None = None
+    is_encrypted = False
+
+    try:
+        enabled_steps = validate_pipeline_steps(steps)
+        with fitz.open(str(src)) as probe:
+            page_count = probe.page_count
+            is_encrypted = bool(probe.is_encrypted)
+
+        current_bytes = src.read_bytes()
+        step_logs: list[str] = []
+
+        for step in enabled_steps:
+            handler = _PIPELINE_STEP_HANDLERS[step.step_id]
+            current_bytes, msg = handler(current_bytes, step.params)
+            step_logs.append(msg)
+
+        out.parent.mkdir(parents=True, exist_ok=True)
+        final_out = out if overwrite or not out.exists() else _resolve_unique_output_path(out.parent, out.name, overwrite=False)
+        final_out.write_bytes(current_bytes)
+
+        return BatchQueueItem(
+            source_path=str(src),
+            filename=src.name,
+            file_size=file_size,
+            page_count=page_count,
+            is_encrypted=is_encrypted,
+            status="done",
+            output_path=str(final_out),
+            output_size=len(current_bytes),
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+            step_logs=step_logs,
+        )
+    except Exception as err:
+        return BatchQueueItem(
+            source_path=str(src),
+            filename=src.name,
+            file_size=file_size,
+            page_count=page_count,
+            is_encrypted=is_encrypted,
+            status="failed",
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+            error=str(err),
+        )
+
+
+def _format_batch_summary_log(
+    results: list[BatchQueueItem],
+    steps: list[PipelineStep],
+    output_dir: Path,
+    elapsed_seconds: float,
+    workers_used: int,
+    executor_mode: str,
+    cancelled: bool,
+) -> str:
+    succeeded = sum(1 for r in results if r.status == "done")
+    failed = sum(1 for r in results if r.status == "failed")
+    skipped = sum(1 for r in results if r.status == "skipped")
+    in_bytes = sum(r.file_size for r in results if r.status == "done")
+    out_bytes = sum(r.output_size or 0 for r in results if r.status == "done")
+    savings = ((in_bytes - out_bytes) / in_bytes * 100.0) if in_bytes > 0 else 0.0
+
+    lines = [
+        f"PDF-Ops Batch Pipeline Summary ({datetime.now().strftime('%Y-%m-%d %H:%M:%S')})",
+        f"Output Directory: {output_dir}",
+        f"Recipe ({len(steps)} step{'s' if len(steps) != 1 else ''}): " + " -> ".join(s.label for s in steps),
+        f"Execution: {executor_mode.upper()} pool ({workers_used} worker{'s' if workers_used != 1 else ''}) in {elapsed_seconds:.2f}s"
+        + (" [CANCELLED]" if cancelled else ""),
+        f"Results: {succeeded} succeeded, {failed} failed, {skipped} skipped (out of {len(results)} total)",
+        f"Size Delta (Succeeded): {in_bytes / 1024:.1f} KB -> {out_bytes / 1024:.1f} KB ({savings:+.1f}%)",
+        "-" * 72,
+    ]
+    for idx, item in enumerate(results, start=1):
+        status_tag = item.status.upper()
+        if item.status == "done":
+            out_name = Path(item.output_path).name if item.output_path else "-"
+            lines.append(f"[{idx:03d}] [{status_tag}] {item.filename} -> {out_name} ({item.duration_ms:.0f} ms)")
+            for log_entry in item.step_logs:
+                lines.append(f"       • {log_entry}")
+        elif item.status == "failed":
+            lines.append(f"[{idx:03d}] [{status_tag}] {item.filename} — {item.error or 'Unknown error'}")
+        else:
+            lines.append(f"[{idx:03d}] [{status_tag}] {item.filename}")
+    return "\n".join(lines)
+
+
+def run_batch_pipeline(
+    input_files: list[str | Path],
+    output_dir: str | Path,
+    steps: list[PipelineStep | dict],
+    naming_template: str = "{original_name}_processed_{date}",
+    preset_slug: str = "batch",
+    max_workers: int | None = None,
+    use_processes: bool = True,
+    overwrite: bool = False,
+    cancel_event: threading.Event | None = None,
+    progress_callback: Callable[[int, int, BatchQueueItem, float], None] | None = None,
+) -> dict:
+    """Execute a multi-step pipeline across all queued files using parallel workers."""
+    if not input_files:
+        raise ValueError("No files in the batch queue.")
+
+    enabled_steps = validate_pipeline_steps(steps)
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    now = datetime.now()
+    # Pre-resolve unique output paths sequentially to guarantee zero filename races across workers
+    planned_targets: list[tuple[int, Path, Path]] = []
+    reserved_paths: set[str] = set()
+    for idx, src_raw in enumerate(input_files, start=1):
+        src_path = Path(src_raw)
+        rendered_name = format_batch_output_filename(
+            src_path,
+            template=naming_template,
+            index=idx,
+            preset_name=preset_slug,
+            now=now,
+        )
+        candidate = out_dir / rendered_name
+        if not overwrite:
+            counter = 1
+            while candidate.exists() or str(candidate) in reserved_paths:
+                candidate = out_dir / f"{Path(rendered_name).stem}_{counter}.pdf"
+                counter += 1
+        else:
+            counter = 1
+            while str(candidate) in reserved_paths:
+                candidate = out_dir / f"{Path(rendered_name).stem}_{counter}.pdf"
+                counter += 1
+        reserved_paths.add(str(candidate))
+        planned_targets.append((idx - 1, src_path, candidate))
+
+    cpu_count = os.cpu_count() or 2
+    workers = max(1, min(len(planned_targets), max_workers or cpu_count))
+    total = len(planned_targets)
+    results: list[BatchQueueItem | None] = [None] * total
+    step_dicts = [
+        {"step_id": s.step_id, "label": s.label, "params": s.params, "enabled": s.enabled, "uid": s.uid}
+        for s in enabled_steps
+    ]
+
+    t_start = time.perf_counter()
+    completed_count = 0
+    cancelled = False
+
+    def _execute_with_executor(pool_cls, mode_label: str) -> str:
+        nonlocal completed_count, cancelled
+        with pool_cls(max_workers=workers) as executor:
+            future_to_meta = {}
+            for pos, src_p, dst_p in planned_targets:
+                if cancel_event is not None and cancel_event.is_set():
+                    cancelled = True
+                    results[pos] = BatchQueueItem(
+                        source_path=str(src_p),
+                        filename=src_p.name,
+                        file_size=src_p.stat().st_size if src_p.exists() else 0,
+                        status="skipped",
+                        error="Cancelled before start",
+                    )
+                    continue
+                fut = executor.submit(run_pipeline_on_file, str(src_p), str(dst_p), step_dicts, overwrite)
+                future_to_meta[fut] = (pos, src_p)
+
+            for fut in as_completed(future_to_meta):
+                pos, src_p = future_to_meta[fut]
+                try:
+                    item_result = fut.result()
+                except Exception as err:
+                    item_result = BatchQueueItem(
+                        source_path=str(src_p),
+                        filename=src_p.name,
+                        file_size=src_p.stat().st_size if src_p.exists() else 0,
+                        status="failed",
+                        error=str(err),
+                    )
+                results[pos] = item_result
+                completed_count += 1
+                elapsed = time.perf_counter() - t_start
+                avg_per_item = elapsed / max(completed_count, 1)
+                eta_seconds = max(0.0, avg_per_item * (total - completed_count))
+                if progress_callback:
+                    progress_callback(completed_count, total, item_result, eta_seconds)
+
+                if cancel_event is not None and cancel_event.is_set():
+                    cancelled = True
+                    for pending_fut, (p_pos, p_src) in future_to_meta.items():
+                        if results[p_pos] is None and pending_fut.cancel():
+                            results[p_pos] = BatchQueueItem(
+                                source_path=str(p_src),
+                                filename=p_src.name,
+                                file_size=p_src.stat().st_size if p_src.exists() else 0,
+                                status="skipped",
+                                error="Cancelled by user",
+                            )
+        return mode_label
+
+    executor_mode = "thread"
+    if use_processes:
+        try:
+            executor_mode = _execute_with_executor(ProcessPoolExecutor, "process")
+        except (PermissionError, OSError, NotImplementedError):
+            completed_count = 0
+            results = [None] * total
+            executor_mode = _execute_with_executor(ThreadPoolExecutor, "thread")
+    else:
+        executor_mode = _execute_with_executor(ThreadPoolExecutor, "thread")
+
+    final_results: list[BatchQueueItem] = []
+    for idx, res in enumerate(results):
+        if res is None:
+            _, src_p, _ = planned_targets[idx]
+            final_results.append(
+                BatchQueueItem(
+                    source_path=str(src_p),
+                    filename=src_p.name,
+                    file_size=src_p.stat().st_size if src_p.exists() else 0,
+                    status="skipped",
+                    error="Cancelled",
+                )
+            )
+        else:
+            final_results.append(res)
+
+    elapsed_seconds = time.perf_counter() - t_start
+    succeeded = sum(1 for r in final_results if r.status == "done")
+    failed = sum(1 for r in final_results if r.status == "failed")
+    skipped = sum(1 for r in final_results if r.status == "skipped")
+    total_input_bytes = sum(r.file_size for r in final_results if r.status == "done")
+    total_output_bytes = sum(r.output_size or 0 for r in final_results if r.status == "done")
+    bytes_saved = total_input_bytes - total_output_bytes
+    savings_pct = (bytes_saved / total_input_bytes * 100.0) if total_input_bytes > 0 else 0.0
+
+    summary_log = _format_batch_summary_log(
+        final_results,
+        enabled_steps,
+        out_dir,
+        elapsed_seconds,
+        workers,
+        executor_mode,
+        cancelled,
+    )
+
+    return {
+        "total_files": total,
+        "completed_files": completed_count,
+        "succeeded": succeeded,
+        "failed": failed,
+        "skipped": skipped,
+        "cancelled": cancelled,
+        "total_input_bytes": total_input_bytes,
+        "total_output_bytes": total_output_bytes,
+        "bytes_saved": bytes_saved,
+        "savings_pct": savings_pct,
+        "elapsed_seconds": elapsed_seconds,
+        "workers_used": workers,
+        "executor_mode": executor_mode,
+        "output_dir": str(out_dir),
+        "results": final_results,
+        "summary_log": summary_log,
+    }
+
 
 
 
