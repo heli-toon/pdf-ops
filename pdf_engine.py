@@ -19,6 +19,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -454,10 +455,18 @@ def get_tessdata_path(custom_path: str | Path | None = None) -> str:
     if env_prefix and Path(env_prefix).is_dir():
         return str(Path(env_prefix).resolve())
 
-    # Check local project tessdata directory
-    local_dir = Path(__file__).resolve().parent / "tessdata"
-    if local_dir.is_dir() and any(local_dir.glob("*.traineddata")):
-        return str(local_dir)
+    # Check local project and frozen bundle tessdata directories
+    bundle_candidates: list[Path] = [Path(__file__).resolve().parent / "tessdata"]
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        bundle_candidates.append(Path(meipass) / "tessdata")
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        bundle_candidates.extend([exe_dir / "tessdata", exe_dir / "_internal" / "tessdata"])
+
+    for local_dir in bundle_candidates:
+        if local_dir.is_dir() and any(local_dir.glob("*.traineddata")):
+            return str(local_dir)
 
     # Standard Linux system paths
     for candidate in [
@@ -470,8 +479,8 @@ def get_tessdata_path(custom_path: str | Path | None = None) -> str:
             return str(candidate)
 
     # If local directory exists even if empty, return it
-    if local_dir.is_dir():
-        return str(local_dir)
+    if bundle_candidates[0].is_dir():
+        return str(bundle_candidates[0])
 
     raise FileNotFoundError(
         "Tessdata directory containing *.traineddata models was not found. "

@@ -8,7 +8,9 @@ Phase 3: Impeccable UI/UX Redesign in Operate Mode.
 - Native Keyboard Accelerators (Ctrl+O, Ctrl+D, Escape)
 """
 
+import multiprocessing
 import os
+import sys
 from pathlib import Path
 import flet as ft
 
@@ -208,6 +210,12 @@ class PDFOpsApp:
 
         # Initial layout rendering
         self.render_layout()
+
+        # Open file passed via command-line / OS file association
+        if len(sys.argv) > 1:
+            candidate = sys.argv[1]
+            if candidate and os.path.isfile(candidate):
+                self._apply_selected_file(os.path.abspath(candidate))
 
     def _apply_selected_file(self, selected_path: str):
         """Propagate a newly picked file path across AppState and update UI."""
@@ -623,5 +631,7 @@ class PDFOpsApp:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
+    os.environ.setdefault("FLET_APP_ID", "pdf-ops")
     app = PDFOpsApp()
     ft.run(app.main)

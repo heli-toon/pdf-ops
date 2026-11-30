@@ -386,6 +386,14 @@ A unified `.github/workflows/release.yml` triggering on git tags (`v*.*.*`):
 3. **Android Job**: Runs `flet build apk` inside Ubuntu container with Android SDK & Flutter installed, signs APK with release keystore.
 4. **GitHub Release**: Publishes all artifacts automatically with release notes and checksums.
 
+### 11.3 Deliverables for Phase 11
+- [x] Frozen `tessdata` path resolution (`sys._MEIPASS` / executable directory) in [`pdf_engine.py`](pdf_engine.py) and CLI file-argument + `multiprocessing.freeze_support()` + `FLET_APP_ID` startup handling in [`main.py`](main.py).
+- [x] Linux packaging pipeline ([`packaging/linux/build_linux.sh`](packaging/linux/build_linux.sh), [`packaging/linux/pdf-ops.desktop`](packaging/linux/pdf-ops.desktop)) producing `dist/pdf-ops_1.0.0_amd64.deb` and `dist/PDF-Ops-x86_64.AppImage`.
+- [x] Updated Windows Inno Setup script ([`PDF-Ops Build Inno Script.iss`](PDF-Ops%20Build%20Inno%20Script.iss)), [`main.spec`](main.spec), and Wine build script ([`packaging/windows/build_windows.sh`](packaging/windows/build_windows.sh)) with relative paths, `.pdf` file association, and `flet-windows.zip` staged in Wine cache.
+- [x] Unified GitHub Actions release pipeline in [`.github/workflows/release.yml`](.github/workflows/release.yml) and packaging unit tests in [`tests/test_phase11.py`](tests/test_phase11.py).
+- [ ] Windows Wine build execution (`PDF-Ops-Portable-win64.zip` & `PDF-Ops-x64Setup.exe`) pending `win_amd64` wheel download completion.
+- [ ] Android readiness decision & APK build (`flet build apk`).
+
 ---
 
 ## Master Roadmap Timeline
@@ -417,9 +425,3 @@ gantt
 
 ---
 
-## Action Items: What to Start First
-
-When ready to proceed, execution will follow this order:
-1. **Begin Phase 1 (Milestone 1.1)**: Connect central file state between [`main.py`](main.py) and module controllers so file selection immediately works.
-2. **Begin Phase 1 (Milestone 1.2)**: Update Flet 1.x deprecated control properties and verify live hot-reload on desktop.
-3. **Audit Results Review**: Present the Phase 2 audit results to the user before commencing Phase 3 design work.

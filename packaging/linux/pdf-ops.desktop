@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=PDF-Ops
+GenericName=Offline PDF Studio
+Comment=100% local, privacy-first PDF conversion, editing, OCR, redaction, signing, and batch studio
+Exec=/usr/bin/pdf-ops %f
+Icon=pdf-ops
+Terminal=false
+Categories=Utility;
+MimeType=application/pdf;
+Keywords=pdf;ocr;redact;merge;split;sign;form;
+StartupWMClass=pdf-ops
+StartupNotify=true
