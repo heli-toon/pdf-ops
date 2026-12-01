@@ -1,6 +1,6 @@
 # UI runtime (uses the Flet 1.x API: ft.run, ft.Icons, services, and TabBarView)
 flet>=1.1.2,<2.0
-flet-desktop>=1.1.2,<2.0
+flet-desktop>=1.1.2,<2.0; sys_platform == "win32" or sys_platform == "linux" or sys_platform == "darwin"
 
 # PDF processing and conversion
 PyMuPDF>=2.1,<3.0

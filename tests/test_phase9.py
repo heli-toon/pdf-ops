@@ -22,9 +22,9 @@ import unittest
 import flet as ft
 import pymupdf as fitz
 
-from app_state import AppState
+from pdf_ops.core.app_state import AppState
 from main import PDFOpsApp
-from pdf_engine import (
+from pdf_ops.core.pdf_engine import (
     compare_pdf_documents,
     compute_page_text_diff,
     compute_page_visual_diff,
@@ -32,7 +32,7 @@ from pdf_engine import (
     export_diff_report_pdf,
     inspect_pdf_pair,
 )
-from ui_diff import DocumentDiffView
+from pdf_ops.ui.diff import DocumentDiffView
 
 
 class MockWindow:

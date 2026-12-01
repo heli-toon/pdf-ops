@@ -15,16 +15,16 @@ from pathlib import Path
 import time
 import flet as ft
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     export_ocr_text_file,
     extract_document_ocr_text,
     generate_searchable_pdf,
     get_available_ocr_languages,
     inspect_pdf,
 )
-from theme import ThemeTokens, make_badge, padding_only, padding_symmetric
-from utils import (
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
     reset_progress,

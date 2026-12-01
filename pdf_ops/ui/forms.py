@@ -21,15 +21,15 @@ import time
 
 import flet as ft
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     FormFieldDescriptor,
     fill_and_save_pdf_form,
     inspect_pdf_forms,
     render_form_page_preview,
 )
-from theme import ThemeTokens, make_badge, padding_symmetric
-from utils import (
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
     reset_progress,

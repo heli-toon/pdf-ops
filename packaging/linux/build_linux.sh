@@ -11,10 +11,25 @@ FLET_BIN="${FLET_BIN:-$ROOT_DIR/.venv/bin/flet}"
 DIST_LINUX="$ROOT_DIR/dist/linux"
 APP_BUNDLE="$DIST_LINUX/pdf-ops"
 
-if [[ ! -x "$FLET_BIN" ]]; then
-  echo "Error: flet CLI not found at $FLET_BIN" >&2
-  exit 1
-fi
+resolve_bin() {
+  local bin="$1"
+  local label="$2"
+  if [[ "$bin" == */* ]]; then
+    if [[ ! -x "$bin" ]]; then
+      echo "Error: $label not found at $bin" >&2
+      exit 1
+    fi
+    printf '%s\n' "$bin"
+  else
+    command -v "$bin" 2>/dev/null || {
+      echo "Error: $label '$bin' not found in PATH" >&2
+      exit 1
+    }
+  fi
+}
+
+PYTHON_BIN="$(resolve_bin "$PYTHON_BIN" "python")"
+FLET_BIN="$(resolve_bin "$FLET_BIN" "flet CLI")"
 
 echo "==> [1/4] Generating PNG icons if missing..."
 "$PYTHON_BIN" -c "
@@ -22,7 +37,7 @@ from pathlib import Path
 from PIL import Image
 out = Path('packaging/assets')
 out.mkdir(parents=True, exist_ok=True)
-im = Image.open('icon.ico')
+im = Image.open('packaging/assets/icon.ico')
 im.save(out / 'icon.png')
 for sz in (48, 64, 128, 256):
     im_s = im.copy()
@@ -44,7 +59,6 @@ rm -rf "$DIST_LINUX"
   --product-version "$VERSION" \
   --distpath dist/linux \
   --add-data "tessdata:tessdata" \
-  --add-data "images:images" \
   --add-data "LICENSE.txt:." \
   --hidden-import "pymupdf" \
   --hidden-import "cv2" \
@@ -57,6 +71,7 @@ rm -rf "$DIST_LINUX"
   --hidden-import "pdf2image" \
   --yes
 
+rm -f "$ROOT_DIR/pdf-ops.spec"
 chmod +x "$APP_BUNDLE/pdf-ops"
 
 echo "==> [3/4] Building Debian package (.deb)..."

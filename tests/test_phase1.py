@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app_state import AppState
-from utils import generate_output_filename
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.utils import generate_output_filename
 
 
 class PhaseOneStateTests(unittest.TestCase):

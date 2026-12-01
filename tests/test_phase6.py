@@ -23,8 +23,8 @@ import numpy as np
 from PIL import Image
 import pymupdf as fitz
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     RedactionBox,
     apply_pdf_redactions,
     encrypt_pdf,
@@ -34,7 +34,7 @@ from pdf_engine import (
     scan_pdf_patterns,
     verify_zero_leakage,
 )
-from ui_redaction import RedactionSanitizerView
+from pdf_ops.ui.redaction import RedactionSanitizerView
 
 
 class _DummyOffset:

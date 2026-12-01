@@ -29,8 +29,8 @@ import flet as ft
 import flet.canvas as cv
 from PIL import Image
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     PlacementItem,
     SIGNATURE_INK_COLORS,
     STAMP_BORDER_STYLES,
@@ -51,8 +51,8 @@ from pdf_engine import (
     render_typed_signature_png,
     save_signature_to_vault,
 )
-from theme import ThemeTokens, make_badge, padding_symmetric
-from utils import (
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
     reset_progress,

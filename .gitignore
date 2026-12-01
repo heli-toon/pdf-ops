@@ -1,4 +1,8 @@
-__pycache__
-.venv
-dist
-build
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+/PDF-Ops.spec
+/pdf-ops.spec
+.pytest_cache/

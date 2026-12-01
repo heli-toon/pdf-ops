@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import sys
 
-from pdf_engine import convert_images_to_pdf, convert_office_to_pdf, export_pdf_images, find_office_converter
+from pdf_ops.core.pdf_engine import convert_images_to_pdf, convert_office_to_pdf, export_pdf_images, find_office_converter
 
 # Import conversion libraries
 try:
@@ -30,7 +30,7 @@ except ImportError as e:
     LIBRARIES_LOADED = False
 
 # Import utilities
-from utils import (
+from pdf_ops.core.utils import (
     generate_output_filename, 
     show_snackbar, 
     update_progress, 

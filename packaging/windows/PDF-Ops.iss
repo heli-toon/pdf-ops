@@ -12,7 +12,7 @@
 #define MyAppAssocExt ".pdf"
 #define MyAppAssocKey StringChange(MyAppAssocName, " ", "") + MyAppAssocExt
 #ifndef SourceDir
-  #define SourceDir "dist\windows\PDF-Ops"
+  #define SourceDir "..\..\dist\windows\PDF-Ops"
 #endif
 
 [Setup]
@@ -30,10 +30,10 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesAssociations=yes
 DisableProgramGroupPage=yes
-LicenseFile=LICENSE.txt
-OutputDir=dist
+LicenseFile=..\..\LICENSE.txt
+OutputDir=..\..\dist
 OutputBaseFilename=PDF-Ops-x64Setup
-SetupIconFile=icon.ico
+SetupIconFile=..\assets\icon.ico
 SolidCompression=yes
 WizardStyle=modern
 

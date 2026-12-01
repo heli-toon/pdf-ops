@@ -25,9 +25,9 @@ import unittest
 import flet as ft
 import pymupdf as fitz
 
-from app_state import AppState
+from pdf_ops.core.app_state import AppState
 from main import PDFOpsApp
-from pdf_engine import (
+from pdf_ops.core.pdf_engine import (
     BATCH_RECIPE_PRESETS,
     build_preset_steps,
     collect_batch_input_files,
@@ -40,7 +40,7 @@ from pdf_engine import (
     validate_pipeline_steps,
     verify_zero_leakage,
 )
-from ui_batch import BatchPipelineView
+from pdf_ops.ui.batch import BatchPipelineView
 
 
 class MockWindow:

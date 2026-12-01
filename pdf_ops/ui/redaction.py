@@ -18,8 +18,8 @@ import time
 import uuid
 import flet as ft
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     PatternMatch,
     RedactionBox,
     apply_pdf_redactions,
@@ -30,8 +30,8 @@ from pdf_engine import (
     scan_pdf_patterns,
     verify_zero_leakage,
 )
-from theme import ThemeTokens, make_badge, padding_symmetric
-from utils import (
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
     reset_progress,

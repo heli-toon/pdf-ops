@@ -3,9 +3,9 @@ import os
 import time
 import PyPDF2
 import pymupdf as fitz
-from pdf_engine import decrypt_pdf as engine_decrypt_pdf, encrypt_pdf as engine_encrypt_pdf
+from pdf_ops.core.pdf_engine import decrypt_pdf as engine_decrypt_pdf, encrypt_pdf as engine_encrypt_pdf
 
-from utils import (
+from pdf_ops.core.utils import (
     generate_output_filename, 
     show_snackbar, 
     update_progress, 

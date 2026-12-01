@@ -9,8 +9,8 @@ import os
 from pathlib import Path
 import flet as ft
 import pymupdf as fitz
-from pdf_engine import inspect_pdf_forms
-from theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from pdf_ops.core.pdf_engine import inspect_pdf_forms
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric
 
 
 def format_file_size(num_bytes: int) -> str:

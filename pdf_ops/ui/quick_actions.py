@@ -9,10 +9,10 @@ import os
 from pathlib import Path
 import flet as ft
 
-from app_state import AppState
-from pdf_engine import compress_pdf, export_pdf_images, inspect_pdf
-from theme import ThemeTokens, make_badge
-from utils import generate_output_filename, open_folder, run_background, show_snackbar, update_progress, reset_progress
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import compress_pdf, export_pdf_images, inspect_pdf
+from pdf_ops.core.theme import ThemeTokens, make_badge
+from pdf_ops.core.utils import generate_output_filename, open_folder, run_background, show_snackbar, update_progress, reset_progress
 
 
 class QuickActionsView:
@@ -344,7 +344,7 @@ class QuickActionsView:
             def work():
                 try:
                     update_progress(self.progress_bar, self.progress_text, 0.4, "Applying AES-256 encryption...")
-                    from pdf_engine import encrypt_pdf
+                    from pdf_ops.core.pdf_engine import encrypt_pdf
                     output_name = generate_output_filename(file_path, "encrypted", ".pdf")
                     out_path = os.path.join(self.output_dir, output_name)
                     encrypt_pdf(file_path, out_path, user_password=pwd)

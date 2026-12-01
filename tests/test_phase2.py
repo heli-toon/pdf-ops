@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 import pymupdf as fitz
 
-from pdf_engine import (
+from pdf_ops.core.pdf_engine import (
     add_watermark_to_pdf,
     compress_pdf,
     convert_images_to_pdf,

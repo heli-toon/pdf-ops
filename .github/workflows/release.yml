@@ -47,7 +47,7 @@ jobs:
           flet pack main.py `
             --name "PDF-Ops" `
             --onedir `
-            --icon "icon.ico" `
+            --icon "packaging/assets/icon.ico" `
             --product-name "PDF-Ops" `
             --file-description "Offline Privacy-First PDF Studio" `
             --product-version "$env:APP_VERSION" `
@@ -55,7 +55,6 @@ jobs:
             --company-name "Salay Abdul Muhaimin Kanton" `
             --distpath "dist\windows" `
             --add-data "tessdata;tessdata" `
-            --add-data "images;images" `
             --add-data "LICENSE.txt;." `
             --hidden-import pymupdf `
             --hidden-import cv2 `
@@ -74,7 +73,7 @@ jobs:
       - name: Compile Inno Setup installer
         shell: pwsh
         run: |
-          iscc "/DMyAppVersion=$env:APP_VERSION" "PDF-Ops Build Inno Script.iss"
+          iscc "/DMyAppVersion=$env:APP_VERSION" "packaging/windows/PDF-Ops.iss"
       - name: Generate SHA-256 checksums
         shell: pwsh
         run: |
@@ -133,6 +132,7 @@ jobs:
   build-android:
     needs: test
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -153,14 +153,23 @@ jobs:
       - name: Build Android APK
         run: |
           flet build apk --arch arm64-v8a --split-per-abi --yes
+      - name: Generate SHA-256 checksums
+        if: success()
+        run: |
+          if ls build/apk/*.apk >/dev/null 2>&1; then
+            (cd build/apk && sha256sum *.apk > checksums-android.txt)
+          fi
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: android-artifacts
-          path: build/apk/*.apk
+          path: |
+            build/apk/*.apk
+            build/apk/checksums-android.txt
 
   release:
     needs: [build-windows, build-linux, build-android]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && needs.build-windows.result == 'success' && needs.build-linux.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

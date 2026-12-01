@@ -27,8 +27,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 import pymupdf as fitz
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     PlacementItem,
     STAMP_BORDER_STYLES,
     STAMP_COLORS,
@@ -48,7 +48,7 @@ from pdf_engine import (
     save_signature_to_vault,
     verify_signed_pdf_integrity,
 )
-from ui_signatures import SignatureStampView
+from pdf_ops.ui.signatures import SignatureStampView
 
 
 class _DummyOffset:

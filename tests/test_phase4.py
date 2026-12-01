@@ -16,7 +16,7 @@ import unittest
 
 import pymupdf as fitz
 
-from pdf_engine import (
+from pdf_ops.core.pdf_engine import (
     PageDescriptor,
     encrypt_pdf,
     extract_organized_pages,
@@ -242,8 +242,8 @@ class PhaseFourUITests(unittest.TestCase):
                 p.insert_text((50, 50), f"Doc B Page {i+1}")
             doc.save(self.pdf_b)
 
-        from app_state import AppState
-        from ui_organizer import PageOrganizerView
+        from pdf_ops.core.app_state import AppState
+        from pdf_ops.ui.organizer import PageOrganizerView
 
         self.mock_page = MockPage()
         self.app_state = AppState()

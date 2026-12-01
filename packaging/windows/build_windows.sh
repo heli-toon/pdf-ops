@@ -17,7 +17,7 @@ mkdir -p "$ROOT_DIR/dist/windows"
 wine "$WIN_PYTHON" -m flet.cli pack main.py \
   --name "PDF-Ops" \
   --onedir \
-  --icon "icon.ico" \
+  --icon "packaging/assets/icon.ico" \
   --product-name "PDF-Ops" \
   --file-description "Offline Privacy-First PDF Studio" \
   --product-version "$VERSION" \
@@ -26,7 +26,6 @@ wine "$WIN_PYTHON" -m flet.cli pack main.py \
   --copyright "Copyright (c) 2026 Salay Abdul Muhaimin Kanton" \
   --distpath "dist/windows" \
   --add-data "tessdata;tessdata" \
-  --add-data "images;images" \
   --add-data "LICENSE.txt;." \
   --hidden-import "pymupdf" \
   --hidden-import "cv2" \
@@ -39,13 +38,15 @@ wine "$WIN_PYTHON" -m flet.cli pack main.py \
   --hidden-import "pdf2image" \
   --yes
 
+rm -f "$ROOT_DIR/PDF-Ops.spec"
+
 echo "==> [2/3] Creating Windows Portable ZIP..."
 PORTABLE_ZIP="$ROOT_DIR/dist/PDF-Ops-Portable-win64.zip"
 rm -f "$PORTABLE_ZIP"
 (cd "$ROOT_DIR/dist/windows" && zip -r -q "$PORTABLE_ZIP" "PDF-Ops")
 
 echo "==> [3/3] Compiling InnoSetup Installer via Wine ISCC.exe..."
-wine "$ISCC_EXE" "/DMyAppVersion=${VERSION}" "PDF-Ops Build Inno Script.iss"
+wine "$ISCC_EXE" "/DMyAppVersion=${VERSION}" "packaging/windows/PDF-Ops.iss"
 
 echo "==> Done! Windows artifacts in $ROOT_DIR/dist:"
 ls -lh "$ROOT_DIR/dist"/PDF-Ops* 2>/dev/null || true

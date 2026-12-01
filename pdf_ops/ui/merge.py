@@ -3,9 +3,9 @@ import os
 import time
 import PyPDF2
 import pymupdf as fitz
-from pdf_engine import compress_pdf, inspect_pdf, parse_page_ranges
+from pdf_ops.core.pdf_engine import compress_pdf, inspect_pdf, parse_page_ranges
 
-from utils import (
+from pdf_ops.core.utils import (
     generate_output_filename, 
     show_snackbar, 
     update_progress, 

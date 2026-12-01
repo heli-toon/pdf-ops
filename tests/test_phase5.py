@@ -19,8 +19,8 @@ import numpy as np
 from PIL import Image
 import pymupdf as fitz
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     encrypt_pdf,
     export_ocr_text_file,
     extract_document_ocr_text,
@@ -29,7 +29,7 @@ from pdf_engine import (
     get_tessdata_path,
     preprocess_image_for_ocr,
 )
-from ui_ocr import OfflineOCRView
+from pdf_ops.ui.ocr import OfflineOCRView
 
 
 class PhaseFiveEngineTests(unittest.TestCase):

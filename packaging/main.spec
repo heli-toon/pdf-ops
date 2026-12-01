@@ -5,9 +5,8 @@ import sys
 from PyInstaller.utils.hooks import collect_all
 
 datas = [
-    ("tessdata", "tessdata"),
-    ("images", "images"),
-    ("LICENSE.txt", "."),
+    ("../tessdata", "tessdata"),
+    ("../LICENSE.txt", "."),
 ]
 binaries = []
 hiddenimports = [
@@ -29,7 +28,7 @@ for pkg in ("flet", "flet_desktop", "pymupdf"):
     hiddenimports += tmp_hidden
 
 a = Analysis(
-    ["main.py"],
+    ["../main.py"],
     pathex=[],
     binaries=binaries,
     datas=datas,
@@ -59,7 +58,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=["icon.ico" if sys.platform.startswith("win") else "packaging/assets/icon.png"],
+    icon=["assets/icon.ico" if sys.platform.startswith("win") else "assets/icon.png"],
 )
 
 coll = COLLECT(

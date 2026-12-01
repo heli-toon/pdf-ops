@@ -4,9 +4,9 @@ import tempfile
 import unittest
 import pymupdf as fitz
 
-from app_state import AppState
-from theme import ThemeTokens, make_badge
-from ui_inspector import DocumentInspector, format_file_size
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.theme import ThemeTokens, make_badge
+from pdf_ops.ui.inspector import DocumentInspector, format_file_size
 from main import PDFOpsApp
 
 
@@ -177,7 +177,7 @@ class PhaseThreeUITests(unittest.TestCase):
     def test_converter_filters_options_and_reports_capability(self):
         from unittest.mock import patch
         import flet as ft
-        from convert import PDFConverter
+        from pdf_ops.ui.convert import PDFConverter
 
         class MockPage:
             def __init__(self):
@@ -224,7 +224,7 @@ class PhaseThreeUITests(unittest.TestCase):
             self.assertTrue(converter.image_dpi.visible)
 
             # Load DOCX with no LibreOffice -> only Word to PDF shown, disabled with notice
-            with patch("convert.find_office_converter", return_value=None):
+            with patch("pdf_ops.ui.convert.find_office_converter", return_value=None):
                 converter.set_current_file(str(docx_path))
                 docx_options = [opt.key or opt.text for opt in converter.conversion_dropdown.options]
                 self.assertEqual(docx_options, ["Word to PDF"])

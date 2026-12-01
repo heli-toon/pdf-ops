@@ -5,14 +5,14 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont
 import PyPDF2
 import pymupdf as fitz
-from pdf_engine import (
+from pdf_ops.core.pdf_engine import (
     add_watermark_to_pdf,
     crop_pdf_pages,
     parse_page_ranges,
     rotate_pdf_pages,
 )
 
-from utils import (
+from pdf_ops.core.utils import (
     generate_output_filename, 
     show_snackbar, 
     update_progress, 

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import pdf_engine
+from pdf_ops.core import pdf_engine
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +26,7 @@ class TestPhase11Packaging(unittest.TestCase):
                 old_prefix = os.environ.pop("TESSDATA_PREFIX", None)
                 try:
                     with patch.object(sys, "_MEIPASS", tmpdir, create=True), \
-                         patch.object(pdf_engine, "__file__", str(Path(tmpdir) / "nonexistent" / "pdf_engine.py")):
+                         patch.object(pdf_engine, "__file__", str(Path(tmpdir) / "nonexistent" / "pdf_ops" / "core" / "pdf_engine.py")):
                         resolved = pdf_engine.get_tessdata_path()
                     self.assertEqual(Path(resolved), tess_dir)
                 finally:
@@ -34,7 +34,7 @@ class TestPhase11Packaging(unittest.TestCase):
                         os.environ["TESSDATA_PREFIX"] = old_prefix
 
     def test_inno_script_has_no_hardcoded_user_paths(self):
-        iss_path = ROOT / "PDF-Ops Build Inno Script.iss"
+        iss_path = ROOT / "packaging" / "windows" / "PDF-Ops.iss"
         self.assertTrue(iss_path.is_file())
         content = iss_path.read_text(encoding="utf-8")
         self.assertNotIn("C:\\Users\\Administrator", content)

@@ -20,8 +20,8 @@ from pathlib import Path
 import uuid
 import flet as ft
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     PageDescriptor,
     extract_organized_pages,
     insert_document_descriptors,
@@ -29,8 +29,8 @@ from pdf_engine import (
     render_page_thumbnail,
     save_organized_pdf,
 )
-from theme import ThemeTokens, make_badge, padding_only, padding_symmetric
-from utils import (
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
     reset_progress,

@@ -14,23 +14,22 @@ import sys
 from pathlib import Path
 import flet as ft
 
-from app_state import AppState
-from convert import PDFConverter
-from edit import PDFEditor
-from merge import PDFMerger
-from security import PDFSecurity
-from theme import ThemeTokens, make_badge, padding_only, padding_symmetric
-from ui_batch import BatchPipelineView
-from ui_diff import DocumentDiffView
-from ui_forms import FormFillerView
-from ui_inspector import DocumentInspector
-from ui_ocr import OfflineOCRView
-from ui_organizer import PageOrganizerView
-from ui_quick_actions import QuickActionsView
-from ui_redaction import RedactionSanitizerView
-from ui_signatures import SignatureStampView
-from ui_stubs import OfflineOCRPreview
-from utils import get_output_dir, open_folder, show_snackbar
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from pdf_ops.core.utils import get_output_dir, open_folder, show_snackbar
+from pdf_ops.ui.batch import BatchPipelineView
+from pdf_ops.ui.convert import PDFConverter
+from pdf_ops.ui.diff import DocumentDiffView
+from pdf_ops.ui.edit import PDFEditor
+from pdf_ops.ui.forms import FormFillerView
+from pdf_ops.ui.inspector import DocumentInspector
+from pdf_ops.ui.merge import PDFMerger
+from pdf_ops.ui.ocr import OfflineOCRView
+from pdf_ops.ui.organizer import PageOrganizerView
+from pdf_ops.ui.quick_actions import QuickActionsView
+from pdf_ops.ui.redaction import RedactionSanitizerView
+from pdf_ops.ui.security import PDFSecurity
+from pdf_ops.ui.signatures import SignatureStampView
 
 
 class PDFOpsApp:

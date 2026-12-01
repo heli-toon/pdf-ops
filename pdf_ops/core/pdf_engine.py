@@ -456,7 +456,11 @@ def get_tessdata_path(custom_path: str | Path | None = None) -> str:
         return str(Path(env_prefix).resolve())
 
     # Check local project and frozen bundle tessdata directories
-    bundle_candidates: list[Path] = [Path(__file__).resolve().parent / "tessdata"]
+    resolved_file = Path(__file__).resolve()
+    bundle_candidates: list[Path] = []
+    if len(resolved_file.parents) > 2:
+        bundle_candidates.append(resolved_file.parents[2] / "tessdata")
+    bundle_candidates.append(resolved_file.parent / "tessdata")
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         bundle_candidates.append(Path(meipass) / "tessdata")

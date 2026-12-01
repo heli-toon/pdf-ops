@@ -21,8 +21,8 @@ import time
 
 import flet as ft
 
-from app_state import AppState
-from pdf_engine import (
+from pdf_ops.core.app_state import AppState
+from pdf_ops.core.pdf_engine import (
     BATCH_RECIPE_PRESETS,
     BATCH_STEP_CATALOG,
     BatchQueueItem,
@@ -36,8 +36,8 @@ from pdf_engine import (
     run_batch_pipeline,
     validate_pipeline_steps,
 )
-from theme import ThemeTokens, make_badge, padding_symmetric
-from utils import (
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.utils import (
     open_folder,
     reset_progress,
     run_background,

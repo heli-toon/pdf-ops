@@ -20,16 +20,16 @@ import unittest
 import flet as ft
 import pymupdf as fitz
 
-from app_state import AppState
+from pdf_ops.core.app_state import AppState
 from main import PDFOpsApp
-from pdf_engine import (
+from pdf_ops.core.pdf_engine import (
     encrypt_pdf,
     fill_and_save_pdf_form,
     inspect_pdf_forms,
     render_form_page_preview,
 )
-from ui_forms import FormFillerView
-from ui_inspector import DocumentInspector
+from pdf_ops.ui.forms import FormFillerView
+from pdf_ops.ui.inspector import DocumentInspector
 
 
 class MockWindow:
