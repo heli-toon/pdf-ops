@@ -1,0 +1,820 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T15:58:15Z",
+  "title": "Design System: PDF-Ops",
+  "extensions": {
+    "colorMeta": {
+      "primary-solid": {
+        "role": "primary",
+        "displayName": "Electric Cobalt",
+        "canonical": "oklch(54.6% 0.215 262.9)",
+        "tonalRamp": [
+          "oklch(15% 0.139 262.9)",
+          "oklch(26% 0.177 262.9)",
+          "oklch(37% 0.204 262.9)",
+          "oklch(48% 0.215 262.9)",
+          "oklch(60% 0.208 262.9)",
+          "oklch(72% 0.183 262.9)",
+          "oklch(84% 0.143 262.9)",
+          "oklch(95% 0.097 262.9)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Deep Cobalt Hover",
+        "canonical": "oklch(48.8% 0.217 264.4)",
+        "tonalRamp": [
+          "oklch(15% 0.140 264.4)",
+          "oklch(26% 0.179 264.4)",
+          "oklch(37% 0.206 264.4)",
+          "oklch(48% 0.217 264.4)",
+          "oklch(60% 0.210 264.4)",
+          "oklch(72% 0.185 264.4)",
+          "oklch(84% 0.144 264.4)",
+          "oklch(95% 0.098 264.4)"
+        ]
+      },
+      "primary-dark-fg": {
+        "role": "primary",
+        "displayName": "Luminous Sky Blue",
+        "canonical": "oklch(71.4% 0.143 254.6)",
+        "tonalRamp": [
+          "oklch(15% 0.092 254.6)",
+          "oklch(26% 0.118 254.6)",
+          "oklch(37% 0.136 254.6)",
+          "oklch(48% 0.143 254.6)",
+          "oklch(60% 0.139 254.6)",
+          "oklch(72% 0.122 254.6)",
+          "oklch(84% 0.095 254.6)",
+          "oklch(95% 0.065 254.6)"
+        ]
+      },
+      "primary-container-dark": {
+        "role": "primary",
+        "displayName": "Midnight Cobalt Wash",
+        "canonical": "oklch(28.2% 0.087 267.9)",
+        "tonalRamp": [
+          "oklch(15% 0.056 267.9)",
+          "oklch(26% 0.072 267.9)",
+          "oklch(37% 0.083 267.9)",
+          "oklch(48% 0.087 267.9)",
+          "oklch(60% 0.085 267.9)",
+          "oklch(72% 0.074 267.9)",
+          "oklch(84% 0.058 267.9)",
+          "oklch(95% 0.039 267.9)"
+        ]
+      },
+      "primary-container-light": {
+        "role": "primary",
+        "displayName": "Ice Blue Wash",
+        "canonical": "oklch(93.2% 0.032 255.6)",
+        "tonalRamp": [
+          "oklch(15% 0.020 255.6)",
+          "oklch(26% 0.026 255.6)",
+          "oklch(37% 0.030 255.6)",
+          "oklch(48% 0.032 255.6)",
+          "oklch(60% 0.031 255.6)",
+          "oklch(72% 0.027 255.6)",
+          "oklch(84% 0.021 255.6)",
+          "oklch(95% 0.014 255.6)"
+        ]
+      },
+      "cyan-solid": {
+        "role": "secondary",
+        "displayName": "Deep Teal Cyan",
+        "canonical": "oklch(52.0% 0.094 223.1)",
+        "tonalRamp": [
+          "oklch(15% 0.060 223.1)",
+          "oklch(26% 0.077 223.1)",
+          "oklch(37% 0.089 223.1)",
+          "oklch(48% 0.093 223.1)",
+          "oklch(60% 0.091 223.1)",
+          "oklch(72% 0.080 223.1)",
+          "oklch(84% 0.062 223.1)",
+          "oklch(95% 0.042 223.1)"
+        ]
+      },
+      "cyan-dark-fg": {
+        "role": "secondary",
+        "displayName": "Bright Automation Cyan",
+        "canonical": "oklch(79.7% 0.134 211.5)",
+        "tonalRamp": [
+          "oklch(15% 0.086 211.5)",
+          "oklch(26% 0.110 211.5)",
+          "oklch(37% 0.127 211.5)",
+          "oklch(48% 0.134 211.5)",
+          "oklch(60% 0.130 211.5)",
+          "oklch(72% 0.114 211.5)",
+          "oklch(84% 0.089 211.5)",
+          "oklch(95% 0.060 211.5)"
+        ]
+      },
+      "cyan-light-fg": {
+        "role": "secondary",
+        "displayName": "Dark Teal Cyan",
+        "canonical": "oklch(45.0% 0.077 224.3)",
+        "tonalRamp": [
+          "oklch(15% 0.050 224.3)",
+          "oklch(26% 0.063 224.3)",
+          "oklch(37% 0.073 224.3)",
+          "oklch(48% 0.077 224.3)",
+          "oklch(60% 0.075 224.3)",
+          "oklch(72% 0.066 224.3)",
+          "oklch(84% 0.051 224.3)",
+          "oklch(95% 0.035 224.3)"
+        ]
+      },
+      "cyan-container-dark": {
+        "role": "secondary",
+        "displayName": "Abyssal Cyan Wash",
+        "canonical": "oklch(30.2% 0.054 229.7)",
+        "tonalRamp": [
+          "oklch(15% 0.035 229.7)",
+          "oklch(26% 0.045 229.7)",
+          "oklch(37% 0.051 229.7)",
+          "oklch(48% 0.054 229.7)",
+          "oklch(60% 0.052 229.7)",
+          "oklch(72% 0.046 229.7)",
+          "oklch(84% 0.036 229.7)",
+          "oklch(95% 0.024 229.7)"
+        ]
+      },
+      "cyan-container-light": {
+        "role": "secondary",
+        "displayName": "Frost Cyan Wash",
+        "canonical": "oklch(95.6% 0.044 203.4)",
+        "tonalRamp": [
+          "oklch(15% 0.029 203.4)",
+          "oklch(26% 0.037 203.4)",
+          "oklch(37% 0.042 203.4)",
+          "oklch(48% 0.044 203.4)",
+          "oklch(60% 0.043 203.4)",
+          "oklch(72% 0.038 203.4)",
+          "oklch(84% 0.029 203.4)",
+          "oklch(95% 0.020 203.4)"
+        ]
+      },
+      "emerald-solid": {
+        "role": "secondary",
+        "displayName": "Verified Emerald",
+        "canonical": "oklch(50.8% 0.105 165.6)",
+        "tonalRamp": [
+          "oklch(15% 0.068 165.6)",
+          "oklch(26% 0.086 165.6)",
+          "oklch(37% 0.099 165.6)",
+          "oklch(48% 0.105 165.6)",
+          "oklch(60% 0.102 165.6)",
+          "oklch(72% 0.089 165.6)",
+          "oklch(84% 0.070 165.6)",
+          "oklch(95% 0.047 165.6)"
+        ]
+      },
+      "emerald-dark-fg": {
+        "role": "secondary",
+        "displayName": "Bright Mint Emerald",
+        "canonical": "oklch(77.3% 0.153 163.2)",
+        "tonalRamp": [
+          "oklch(15% 0.099 163.2)",
+          "oklch(26% 0.126 163.2)",
+          "oklch(37% 0.145 163.2)",
+          "oklch(48% 0.153 163.2)",
+          "oklch(60% 0.149 163.2)",
+          "oklch(72% 0.131 163.2)",
+          "oklch(84% 0.102 163.2)",
+          "oklch(95% 0.069 163.2)"
+        ]
+      },
+      "emerald-container-dark": {
+        "role": "secondary",
+        "displayName": "Deep Pine Wash",
+        "canonical": "oklch(37.8% 0.073 168.9)",
+        "tonalRamp": [
+          "oklch(15% 0.047 168.9)",
+          "oklch(26% 0.060 168.9)",
+          "oklch(37% 0.069 168.9)",
+          "oklch(48% 0.073 168.9)",
+          "oklch(60% 0.071 168.9)",
+          "oklch(72% 0.062 168.9)",
+          "oklch(84% 0.048 168.9)",
+          "oklch(95% 0.033 168.9)"
+        ]
+      },
+      "emerald-container-light": {
+        "role": "secondary",
+        "displayName": "Soft Mint Wash",
+        "canonical": "oklch(95.0% 0.051 163.1)",
+        "tonalRamp": [
+          "oklch(15% 0.033 163.1)",
+          "oklch(26% 0.042 163.1)",
+          "oklch(37% 0.048 163.1)",
+          "oklch(48% 0.051 163.1)",
+          "oklch(60% 0.049 163.1)",
+          "oklch(72% 0.043 163.1)",
+          "oklch(84% 0.034 163.1)",
+          "oklch(95% 0.023 163.1)"
+        ]
+      },
+      "amber-solid": {
+        "role": "secondary",
+        "displayName": "Ochre Amber",
+        "canonical": "oklch(55.5% 0.146 49.0)",
+        "tonalRamp": [
+          "oklch(15% 0.094 49.0)",
+          "oklch(26% 0.120 49.0)",
+          "oklch(37% 0.138 49.0)",
+          "oklch(48% 0.145 49.0)",
+          "oklch(60% 0.141 49.0)",
+          "oklch(72% 0.124 49.0)",
+          "oklch(84% 0.096 49.0)",
+          "oklch(95% 0.066 49.0)"
+        ]
+      },
+      "amber-dark-fg": {
+        "role": "secondary",
+        "displayName": "Warm Gold Amber",
+        "canonical": "oklch(83.7% 0.164 84.4)",
+        "tonalRamp": [
+          "oklch(15% 0.106 84.4)",
+          "oklch(26% 0.135 84.4)",
+          "oklch(37% 0.156 84.4)",
+          "oklch(48% 0.164 84.4)",
+          "oklch(60% 0.159 84.4)",
+          "oklch(72% 0.140 84.4)",
+          "oklch(84% 0.109 84.4)",
+          "oklch(95% 0.074 84.4)"
+        ]
+      },
+      "amber-light-fg": {
+        "role": "secondary",
+        "displayName": "Burnished Amber",
+        "canonical": "oklch(47.3% 0.125 46.2)",
+        "tonalRamp": [
+          "oklch(15% 0.080 46.2)",
+          "oklch(26% 0.103 46.2)",
+          "oklch(37% 0.118 46.2)",
+          "oklch(48% 0.125 46.2)",
+          "oklch(60% 0.121 46.2)",
+          "oklch(72% 0.106 46.2)",
+          "oklch(84% 0.083 46.2)",
+          "oklch(95% 0.056 46.2)"
+        ]
+      },
+      "amber-container-dark": {
+        "role": "secondary",
+        "displayName": "Umber Amber Wash",
+        "canonical": "oklch(27.9% 0.074 45.6)",
+        "tonalRamp": [
+          "oklch(15% 0.048 45.6)",
+          "oklch(26% 0.061 45.6)",
+          "oklch(37% 0.070 45.6)",
+          "oklch(48% 0.074 45.6)",
+          "oklch(60% 0.072 45.6)",
+          "oklch(72% 0.063 45.6)",
+          "oklch(84% 0.049 45.6)",
+          "oklch(95% 0.034 45.6)"
+        ]
+      },
+      "amber-container-light": {
+        "role": "secondary",
+        "displayName": "Parchment Amber Wash",
+        "canonical": "oklch(96.2% 0.058 95.6)",
+        "tonalRamp": [
+          "oklch(15% 0.037 95.6)",
+          "oklch(26% 0.048 95.6)",
+          "oklch(37% 0.055 95.6)",
+          "oklch(48% 0.058 95.6)",
+          "oklch(60% 0.056 95.6)",
+          "oklch(72% 0.049 95.6)",
+          "oklch(84% 0.038 95.6)",
+          "oklch(95% 0.026 95.6)"
+        ]
+      },
+      "crimson-solid": {
+        "role": "secondary",
+        "displayName": "Alert Crimson",
+        "canonical": "oklch(57.7% 0.215 27.3)",
+        "tonalRamp": [
+          "oklch(15% 0.139 27.3)",
+          "oklch(26% 0.177 27.3)",
+          "oklch(37% 0.204 27.3)",
+          "oklch(48% 0.215 27.3)",
+          "oklch(60% 0.208 27.3)",
+          "oklch(72% 0.183 27.3)",
+          "oklch(84% 0.143 27.3)",
+          "oklch(95% 0.097 27.3)"
+        ]
+      },
+      "crimson-dark-fg": {
+        "role": "secondary",
+        "displayName": "Soft Coral Crimson",
+        "canonical": "oklch(71.1% 0.166 22.2)",
+        "tonalRamp": [
+          "oklch(15% 0.107 22.2)",
+          "oklch(26% 0.137 22.2)",
+          "oklch(37% 0.157 22.2)",
+          "oklch(48% 0.166 22.2)",
+          "oklch(60% 0.161 22.2)",
+          "oklch(72% 0.141 22.2)",
+          "oklch(84% 0.110 22.2)",
+          "oklch(95% 0.075 22.2)"
+        ]
+      },
+      "crimson-light-fg": {
+        "role": "secondary",
+        "displayName": "Deep Crimson",
+        "canonical": "oklch(50.5% 0.190 27.5)",
+        "tonalRamp": [
+          "oklch(15% 0.123 27.5)",
+          "oklch(26% 0.157 27.5)",
+          "oklch(37% 0.180 27.5)",
+          "oklch(48% 0.190 27.5)",
+          "oklch(60% 0.184 27.5)",
+          "oklch(72% 0.162 27.5)",
+          "oklch(84% 0.126 27.5)",
+          "oklch(95% 0.086 27.5)"
+        ]
+      },
+      "crimson-container-dark": {
+        "role": "secondary",
+        "displayName": "Oxblood Wash",
+        "canonical": "oklch(25.8% 0.089 26.0)",
+        "tonalRamp": [
+          "oklch(15% 0.057 26.0)",
+          "oklch(26% 0.073 26.0)",
+          "oklch(37% 0.084 26.0)",
+          "oklch(48% 0.088 26.0)",
+          "oklch(60% 0.086 26.0)",
+          "oklch(72% 0.075 26.0)",
+          "oklch(84% 0.059 26.0)",
+          "oklch(95% 0.040 26.0)"
+        ]
+      },
+      "crimson-container-light": {
+        "role": "secondary",
+        "displayName": "Blush Rose Wash",
+        "canonical": "oklch(93.6% 0.031 17.7)",
+        "tonalRamp": [
+          "oklch(15% 0.020 17.7)",
+          "oklch(26% 0.025 17.7)",
+          "oklch(37% 0.029 17.7)",
+          "oklch(48% 0.031 17.7)",
+          "oklch(60% 0.030 17.7)",
+          "oklch(72% 0.026 17.7)",
+          "oklch(84% 0.020 17.7)",
+          "oklch(95% 0.014 17.7)"
+        ]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Abyssal Slate Canvas",
+        "canonical": "oklch(16.8% 0.018 263.9)",
+        "tonalRamp": [
+          "oklch(15% 0.012 263.9)",
+          "oklch(26% 0.015 263.9)",
+          "oklch(37% 0.017 263.9)",
+          "oklch(48% 0.018 263.9)",
+          "oklch(60% 0.017 263.9)",
+          "oklch(72% 0.015 263.9)",
+          "oklch(84% 0.012 263.9)",
+          "oklch(95% 0.008 263.9)"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Charcoal Slate Surface",
+        "canonical": "oklch(21.0% 0.032 264.7)",
+        "tonalRamp": [
+          "oklch(15% 0.020 264.7)",
+          "oklch(26% 0.026 264.7)",
+          "oklch(37% 0.030 264.7)",
+          "oklch(48% 0.032 264.7)",
+          "oklch(60% 0.031 264.7)",
+          "oklch(72% 0.027 264.7)",
+          "oklch(84% 0.021 264.7)",
+          "oklch(95% 0.014 264.7)"
+        ]
+      },
+      "dark-card": {
+        "role": "neutral",
+        "displayName": "Elevated Slate Card",
+        "canonical": "oklch(25.5% 0.033 261.6)",
+        "tonalRamp": [
+          "oklch(15% 0.021 261.6)",
+          "oklch(26% 0.027 261.6)",
+          "oklch(37% 0.031 261.6)",
+          "oklch(48% 0.033 261.6)",
+          "oklch(60% 0.032 261.6)",
+          "oklch(72% 0.028 261.6)",
+          "oklch(84% 0.022 261.6)",
+          "oklch(95% 0.015 261.6)"
+        ]
+      },
+      "dark-hover": {
+        "role": "neutral",
+        "displayName": "Muted Slate Hover",
+        "canonical": "oklch(31.9% 0.042 259.8)",
+        "tonalRamp": [
+          "oklch(15% 0.027 259.8)",
+          "oklch(26% 0.034 259.8)",
+          "oklch(37% 0.039 259.8)",
+          "oklch(48% 0.042 259.8)",
+          "oklch(60% 0.040 259.8)",
+          "oklch(72% 0.035 259.8)",
+          "oklch(84% 0.028 259.8)",
+          "oklch(95% 0.019 259.8)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Hairline Border",
+        "canonical": "oklch(27.8% 0.030 256.8)",
+        "tonalRamp": [
+          "oklch(15% 0.019 256.8)",
+          "oklch(26% 0.024 256.8)",
+          "oklch(37% 0.028 256.8)",
+          "oklch(48% 0.030 256.8)",
+          "oklch(60% 0.029 256.8)",
+          "oklch(72% 0.025 256.8)",
+          "oklch(84% 0.020 256.8)",
+          "oklch(95% 0.013 256.8)"
+        ]
+      },
+      "dark-border-muted": {
+        "role": "neutral",
+        "displayName": "Dark Control Outline",
+        "canonical": "oklch(37.2% 0.039 257.3)",
+        "tonalRamp": [
+          "oklch(15% 0.025 257.3)",
+          "oklch(26% 0.032 257.3)",
+          "oklch(37% 0.037 257.3)",
+          "oklch(48% 0.039 257.3)",
+          "oklch(60% 0.038 257.3)",
+          "oklch(72% 0.033 257.3)",
+          "oklch(84% 0.026 257.3)",
+          "oklch(95% 0.018 257.3)"
+        ]
+      },
+      "dark-text-primary": {
+        "role": "neutral",
+        "displayName": "Crisp Paper White",
+        "canonical": "oklch(98.4% 0.003 247.9)",
+        "tonalRamp": [
+          "oklch(15% 0.002 247.9)",
+          "oklch(26% 0.003 247.9)",
+          "oklch(37% 0.003 247.9)",
+          "oklch(48% 0.003 247.9)",
+          "oklch(60% 0.003 247.9)",
+          "oklch(72% 0.003 247.9)",
+          "oklch(84% 0.002 247.9)",
+          "oklch(95% 0.002 247.9)"
+        ]
+      },
+      "dark-text-secondary": {
+        "role": "neutral",
+        "displayName": "Cool Silver Text",
+        "canonical": "oklch(86.9% 0.020 252.9)",
+        "tonalRamp": [
+          "oklch(15% 0.013 252.9)",
+          "oklch(26% 0.016 252.9)",
+          "oklch(37% 0.019 252.9)",
+          "oklch(48% 0.020 252.9)",
+          "oklch(60% 0.019 252.9)",
+          "oklch(72% 0.017 252.9)",
+          "oklch(84% 0.013 252.9)",
+          "oklch(95% 0.009 252.9)"
+        ]
+      },
+      "dark-text-muted": {
+        "role": "neutral",
+        "displayName": "Slate Mist Text",
+        "canonical": "oklch(71.1% 0.035 256.8)",
+        "tonalRamp": [
+          "oklch(15% 0.023 256.8)",
+          "oklch(26% 0.029 256.8)",
+          "oklch(37% 0.033 256.8)",
+          "oklch(48% 0.035 256.8)",
+          "oklch(60% 0.034 256.8)",
+          "oklch(72% 0.030 256.8)",
+          "oklch(84% 0.023 256.8)",
+          "oklch(95% 0.016 256.8)"
+        ]
+      },
+      "light-canvas": {
+        "role": "neutral",
+        "displayName": "Crisp Paper Canvas",
+        "canonical": "oklch(98.4% 0.003 247.9)",
+        "tonalRamp": [
+          "oklch(15% 0.002 247.9)",
+          "oklch(26% 0.003 247.9)",
+          "oklch(37% 0.003 247.9)",
+          "oklch(48% 0.003 247.9)",
+          "oklch(60% 0.003 247.9)",
+          "oklch(72% 0.003 247.9)",
+          "oklch(84% 0.002 247.9)",
+          "oklch(95% 0.002 247.9)"
+        ]
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "Pure White Surface",
+        "canonical": "oklch(100.0% 0.000 0.0)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(37% 0.000 0.0)",
+          "oklch(48% 0.000 0.0)",
+          "oklch(60% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "light-card": {
+        "role": "neutral",
+        "displayName": "Soft Slate Card",
+        "canonical": "oklch(96.8% 0.007 247.9)",
+        "tonalRamp": [
+          "oklch(15% 0.004 247.9)",
+          "oklch(26% 0.006 247.9)",
+          "oklch(37% 0.006 247.9)",
+          "oklch(48% 0.007 247.9)",
+          "oklch(60% 0.007 247.9)",
+          "oklch(72% 0.006 247.9)",
+          "oklch(84% 0.005 247.9)",
+          "oklch(95% 0.003 247.9)"
+        ]
+      },
+      "light-hover": {
+        "role": "neutral",
+        "displayName": "Cool Slate Hover",
+        "canonical": "oklch(92.9% 0.013 255.5)",
+        "tonalRamp": [
+          "oklch(15% 0.008 255.5)",
+          "oklch(26% 0.010 255.5)",
+          "oklch(37% 0.012 255.5)",
+          "oklch(48% 0.013 255.5)",
+          "oklch(60% 0.012 255.5)",
+          "oklch(72% 0.011 255.5)",
+          "oklch(84% 0.008 255.5)",
+          "oklch(95% 0.006 255.5)"
+        ]
+      },
+      "light-border": {
+        "role": "neutral",
+        "displayName": "Light Hairline Border",
+        "canonical": "oklch(92.9% 0.013 255.5)",
+        "tonalRamp": [
+          "oklch(15% 0.008 255.5)",
+          "oklch(26% 0.010 255.5)",
+          "oklch(37% 0.012 255.5)",
+          "oklch(48% 0.013 255.5)",
+          "oklch(60% 0.012 255.5)",
+          "oklch(72% 0.011 255.5)",
+          "oklch(84% 0.008 255.5)",
+          "oklch(95% 0.006 255.5)"
+        ]
+      },
+      "light-border-muted": {
+        "role": "neutral",
+        "displayName": "Light Control Outline",
+        "canonical": "oklch(86.9% 0.020 252.9)",
+        "tonalRamp": [
+          "oklch(15% 0.013 252.9)",
+          "oklch(26% 0.016 252.9)",
+          "oklch(37% 0.019 252.9)",
+          "oklch(48% 0.020 252.9)",
+          "oklch(60% 0.019 252.9)",
+          "oklch(72% 0.017 252.9)",
+          "oklch(84% 0.013 252.9)",
+          "oklch(95% 0.009 252.9)"
+        ]
+      },
+      "light-text-primary": {
+        "role": "neutral",
+        "displayName": "Deep Ink Slate",
+        "canonical": "oklch(20.8% 0.040 265.8)",
+        "tonalRamp": [
+          "oklch(15% 0.026 265.8)",
+          "oklch(26% 0.033 265.8)",
+          "oklch(37% 0.038 265.8)",
+          "oklch(48% 0.040 265.8)",
+          "oklch(60% 0.039 265.8)",
+          "oklch(72% 0.034 265.8)",
+          "oklch(84% 0.026 265.8)",
+          "oklch(95% 0.018 265.8)"
+        ]
+      },
+      "light-text-secondary": {
+        "role": "neutral",
+        "displayName": "Graphite Slate Text",
+        "canonical": "oklch(37.2% 0.039 257.3)",
+        "tonalRamp": [
+          "oklch(15% 0.025 257.3)",
+          "oklch(26% 0.032 257.3)",
+          "oklch(37% 0.037 257.3)",
+          "oklch(48% 0.039 257.3)",
+          "oklch(60% 0.038 257.3)",
+          "oklch(72% 0.033 257.3)",
+          "oklch(84% 0.026 257.3)",
+          "oklch(95% 0.018 257.3)"
+        ]
+      },
+      "light-text-muted": {
+        "role": "neutral",
+        "displayName": "Steel Slate Text",
+        "canonical": "oklch(44.6% 0.037 257.3)",
+        "tonalRamp": [
+          "oklch(15% 0.024 257.3)",
+          "oklch(26% 0.031 257.3)",
+          "oklch(37% 0.035 257.3)",
+          "oklch(48% 0.037 257.3)",
+          "oklch(60% 0.036 257.3)",
+          "oklch(72% 0.032 257.3)",
+          "oklch(84% 0.025 257.3)",
+          "oklch(95% 0.017 257.3)"
+        ]
+      },
+      "on-solid-accent": {
+        "role": "neutral",
+        "displayName": "Pure White On-Accent",
+        "canonical": "oklch(100.0% 0.000 0.0)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(37% 0.000 0.0)",
+          "oklch(48% 0.000 0.0)",
+          "oklch(60% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Workspace page_header titles (18px W700) across all 12 tools."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "section_card headers, Quick Action card titles, empty states, and Inspector headers (14px W600)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card descriptions, subtitles, status banners, navigation rail items, and button labels (12px W500)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Semantic status badges, card subtitles, and tile descriptions (11px W600)."
+      },
+      "label-mono": {
+        "displayName": "Label Mono",
+        "purpose": "Tabular file sizes, page dimensions, counts, output paths, and keyboard shortcuts (11px monospace)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "flat-tonal",
+        "value": "none",
+        "purpose": "PDF-Ops uses stepped slate tonal layers and 1px hairline borders instead of drop shadows; AppBar explicitly sets elevation=0."
+      }
+    ],
+    "motion": [
+      {
+        "name": "m3-state-transition",
+        "value": "cubic-bezier(0.2, 0, 0, 1) 180ms",
+        "purpose": "Material 3 standard state transition for hover, focus, and drawer toggles."
+      },
+      {
+        "name": "progress-reset-delay",
+        "value": "800ms",
+        "purpose": "Post-completion hold before resetting the docked progress footer after background operations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "min-window-width",
+        "value": "360px"
+      },
+      {
+        "name": "compact-threshold",
+        "value": "780px"
+      },
+      {
+        "name": "default-desktop-width",
+        "value": "1240px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary Material 3 execution CTA with 44px+ hit target and solid Electric Cobalt fill.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><span>Convert to Word</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #2563EB; color: #FFFFFF; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 600; line-height: 1.45; padding: 12px 18px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1), transform 120ms ease; } .ds-btn-primary:hover { background: #1D4ED8; } .ds-btn-primary:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Outlined Button",
+      "kind": "button",
+      "refersTo": "button-outlined",
+      "description": "Secondary action button with 1px muted slate outline for non-primary controls.",
+      "html": "<button class=\"ds-btn-outlined\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/></svg><span>Change</span></button>",
+      "css": ".ds-btn-outlined { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: #F8FAFC; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 500; line-height: 1.45; padding: 12px 14px; border: 1px solid #334155; border-radius: 8px; cursor: pointer; transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-outlined:hover { background: #263348; border-color: #60A5FA; } .ds-btn-outlined:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; } .ds-btn-outlined:active { background: #1A2333; }"
+    },
+    {
+      "name": "Active Document Bar",
+      "kind": "card",
+      "refersTo": "document-bar",
+      "description": "Persistent top stage bar displaying the loaded file, size telemetry, and quick switch/clear controls.",
+      "html": "<div class=\"ds-doc-bar\"><div class=\"ds-doc-bar-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 11.08V12a10 10 0 1 1-5.93-9.14\"/><polyline points=\"22 4 12 14.01 9 11.01\"/></svg></div><div class=\"ds-doc-bar-meta\"><div class=\"ds-doc-bar-title\"><span>Q4_Financial_Report.pdf</span><span class=\"ds-doc-ext\">PDF</span></div><div class=\"ds-doc-bar-sub\">Active Document &bull; 2.40 MB &bull; 100% On-Device</div></div><button class=\"ds-doc-change\" type=\"button\">Change</button></div>",
+      "css": ".ds-doc-bar { display: flex; align-items: center; gap: 12px; background: #111827; color: #F8FAFC; border: 1px solid #34D399; border-radius: 12px; padding: 10px 14px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-doc-bar-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: #064E3B; color: #34D399; flex-shrink: 0; } .ds-doc-bar-meta { flex: 1; min-width: 0; } .ds-doc-bar-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #F8FAFC; } .ds-doc-ext { background: #263348; color: #CBD5E1; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; } .ds-doc-bar-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: #CBD5E1; margin-top: 2px; } .ds-doc-change { background: transparent; color: #F8FAFC; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 180ms ease; } .ds-doc-change:hover { background: #263348; } .ds-doc-change:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; }"
+    },
+    {
+      "name": "Section Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Primary surface container with 12px radius, 1px outline, and optional icon/title/subtitle header.",
+      "html": "<section class=\"ds-section-card\"><header class=\"ds-section-head\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg><div><div class=\"ds-section-title\">All Studio Tools</div><div class=\"ds-section-sub\">Open a dedicated workspace for precise configuration</div></div></header><div class=\"ds-section-body\">Focused tool controls sit inside hairline-bordered surface containers.</div></section>",
+      "css": ".ds-section-card { background: #111827; color: #F8FAFC; border: 1px solid #334155; border-radius: 12px; padding: 16px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: #60A5FA; } .ds-section-title { font-size: 14px; font-weight: 600; color: #F8FAFC; line-height: 1.35; } .ds-section-sub { font-size: 11px; color: #94A3B8; margin-top: 2px; } .ds-section-body { font-size: 12px; color: #CBD5E1; line-height: 1.45; }"
+    },
+    {
+      "name": "Tool Directory Tile",
+      "kind": "card",
+      "refersTo": "card-elevated",
+      "description": "Elevated Level 2 interactive launcher tile inside Quick Actions studio directory.",
+      "html": "<button class=\"ds-tool-tile\" type=\"button\"><span class=\"ds-tool-tile-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg></span><span class=\"ds-tool-tile-copy\"><span class=\"ds-tool-tile-title\">Security</span><span class=\"ds-tool-tile-sub\">Passwords &amp; permissions</span></span><svg class=\"ds-tool-tile-chev\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><polyline points=\"9 18 15 12 9 6\"/></svg></button>",
+      "css": ".ds-tool-tile { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #1A2333; border: 1px solid #1F2937; border-radius: 8px; padding: 10px 12px; cursor: pointer; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: background-color 180ms ease, border-color 180ms ease; } .ds-tool-tile:hover { background: #263348; border-color: #334155; } .ds-tool-tile:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; } .ds-tool-tile-icon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; background: #111827; border: 1px solid #1F2937; color: #F87171; flex-shrink: 0; } .ds-tool-tile-copy { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; } .ds-tool-tile-title { font-size: 12px; font-weight: 600; color: #F8FAFC; } .ds-tool-tile-sub { font-size: 11px; color: #94A3B8; } .ds-tool-tile-chev { color: #94A3B8; flex-shrink: 0; }"
+    },
+    {
+      "name": "Navigation Rail Item (Active)",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Grouped left-rail destination pill showing tonal cobalt container and primary active border.",
+      "html": "<div class=\"ds-nav-list\"><button class=\"ds-nav-item ds-nav-active\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/></svg><span>Quick Actions</span></button><button class=\"ds-nav-item\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m16 3 4 4-4 4\"/><path d=\"M20 7H4\"/><path d=\"m8 21-4-4 4-4\"/><path d=\"M4 17h16\"/></svg><span>Convert Studio</span></button></div>",
+      "css": ".ds-nav-list { display: flex; flex-direction: column; gap: 4px; width: 212px; background: #111827; padding: 8px; border-radius: 12px; } .ds-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; color: #F8FAFC; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; text-align: left; transition: background-color 180ms ease; } .ds-nav-item svg { color: #CBD5E1; flex-shrink: 0; } .ds-nav-item:hover { background: #263348; } .ds-nav-item:focus-visible { outline: 2px solid #60A5FA; outline-offset: 2px; } .ds-nav-active { background: #172554; color: #60A5FA; border-color: #60A5FA; font-weight: 600; } .ds-nav-active svg { color: #60A5FA; } .ds-nav-active:hover { background: #172554; }"
+    },
+    {
+      "name": "Semantic Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-semantic",
+      "description": "Compact 6px-radius semantic pill with 12px Material icon and 11px W600 label.",
+      "html": "<span class=\"ds-badge-local\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/><path d=\"m9 12 2 2 4-4\"/></svg><span>100% On-Device</span></span>",
+      "css": ".ds-badge-local { display: inline-flex; align-items: center; gap: 4px; background: #064E3B; color: #34D399; border-radius: 6px; padding: 4px 8px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 600; line-height: 1.3; }"
+    },
+    {
+      "name": "Inline Status Banner",
+      "kind": "custom",
+      "refersTo": "status-banner-info",
+      "description": "Consistent inline status callout using semantic wash fill and 1px accent border.",
+      "html": "<div class=\"ds-status-banner\" role=\"status\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"16\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"8\" x2=\"12.01\" y2=\"8\"/></svg><span>All PDF operations execute locally with zero network requests.</span></div>",
+      "css": ".ds-status-banner { display: flex; align-items: center; gap: 10px; background: #172554; color: #F8FAFC; border: 1px solid #60A5FA; border-radius: 8px; padding: 10px 12px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 12px; font-weight: 500; line-height: 1.45; } .ds-status-banner svg { color: #60A5FA; flex-shrink: 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Local Document Workbench",
+    "overview": "PDF-Ops is a dependable, calm slate studio engineered for rapid offline document completion across desktop monitors and Android devices. Operating in Material 3 Operate Mode, the visual system puts tool clarity, deterministic feedback, and zero-leakage privacy ahead of decoration: deep nocturnal slate surfaces by default, crisp paper surfaces in light mode, disciplined cobalt-blue primary actions, and consistent Material Symbols (ft.Icons) replace fragmented legacy panels and promotional clutter.\n\nEvery workspace follows the same predictable rhythm\u2014select a document from the persistent top bar, adjust focused parameters inside hairline-bordered surface cards, and monitor progress in the docked footer\u2014so operators handling legal, financial, or confidential PDFs can move through all 12 tools without visual friction or cloud ambiguity.",
+    "keyCharacteristics": [
+      "Dual-theme slate parity: Deep Slate Dark Mode (default) and Crisp Paper Light Mode share one Material 3 token architecture tuned for >= 4.5:1 WCAG text and button contrast.",
+      "Tool-first surface discipline: Grouped 4-shelf navigation, uniform page_header framing, and section_card containers keep all 12 tools visually coherent.",
+      "Tonal layering without drop shadows: Surface hierarchy comes from stepped slate tones and 1px hairline borders rather than fuzzy shadow halos.",
+      "Tabular precision: File sizes, page dimensions, page numbers, and keyboard shortcuts switch to monospace (11px) for clean vertical scanning.",
+      "Adaptive desktop-to-mobile parity: The 3-pane desktop workbench (>= 780px) collapses smoothly into a top AppBar, 5-slot bottom NavigationBar, full 12-tool NavigationDrawer, and slide-over Inspector EndDrawer (< 780px)."
+    ],
+    "rules": [
+      {
+        "name": "The Theme-Tuned Contrast Rule",
+        "body": "Never reuse a single accent hex verbatim for text across both themes: foreground accents switch between luminous dark-mode tints (#60A5FA, #34D399, #FBBF24, #F87171, #22D3EE) and deep light-mode inks (#1D4ED8, #047857, #92400E, #B91C1C, #155E75) so every label meets >= 4.5:1 contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rare Cobalt Rule",
+        "body": "Reserve Electric Cobalt (#2563EB) strictly for primary execution CTAs, active navigation state, and the brand mark\u2014never use it to decorate passive containers or secondary metadata.",
+        "section": "colors"
+      },
+      {
+        "name": "The Monospace Metrics Rule",
+        "body": "File sizes, page dimensions, rendered page counts, output directory labels, and keyboard shortcut bindings always render in 11px monospace so columns of technical document data align cleanly without jumping.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Never introduce fuzzy drop-shadow halos on cards, rails, or toolbars; convey separation solely through tonal surface steps and 1px hairline borders.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use ThemeTokens color methods (bg_app, bg_surface, bg_card, text_primary, primary, etc.) and shared helpers (page_header, section_card, status_banner, empty_state_panel, primary_button, outlined_button, make_badge) so all 12 tools stay synchronized across Dark and Light themes.",
+      "Do pair every primary CTA with 44px+ vertical hit height (12px vertical padding) on desktop and >= 48dp targets inside responsive xs: 12 single-column cards on mobile (< 780px).",
+      "Do keep font_family=\"monospace\" at 11px for file sizes, page counts, point dimensions, and keyboard shortcuts.",
+      "Do expose every tool in both the desktop grouped rail and the compact NavigationDrawer so mobile users retain 100% feature parity."
+    ],
+    "donts": [
+      "Don't add drop shadows or blur glows to cards, navigation rails, or AppBars; rely on surface tone step-ups and 1px hairline borders.",
+      "Don't place raw emojis in headers, buttons, or navigation labels\u2014use Material Symbols (ft.Icons) exclusively.",
+      "Don't hardcode light-only or dark-only text hex values inside tool views, and don't hardcode fixed desktop pixel widths on form inputs inside responsive columns.",
+      "Don't introduce decorative marketing copy, cloud upload prompts, or external telemetry badges; keep copy crisp, technical, and 100% local."
+    ]
+  }
+}

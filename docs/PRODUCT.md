@@ -31,28 +31,30 @@ Unlike cloud-based PDF web services (Smallpdf, iLovePDF, Adobe Acrobat Cloud) th
   - Edit & Geometry: Text/image stamp overlay, opacity & angled watermark engine, 90°/180°/270° rotation, and page cropping margin updates.
   - Merge & Split: Multi-file merge queue, custom range splitting (`1-3, 5, 8-end`), bookmark chapter splitting, and stream compression/deflate.
   - Security: Standard AES-256 encryption, granular permissions (print, copy, edit, comment, forms), and password removal / validation.
+  - Visual Page Manager, Offline OCR (Tesseract/on-device), Permanent Redaction & Metadata Sanitizer, Digital Signatures & Rubber Stamps, Interactive AcroForm Filler, Visual/Text Diff Comparison, and Multi-File Batch Automation Pipelines.
 - **Technical Constraints**:
   - Python 3.12 + Flet 1.1+ UI framework.
   - PyMuPDF (`pymupdf`), `pypdf`, `pdf2docx`, `openpyxl`, `Pillow`.
   - Zero cloud dependencies / strictly local execution.
   - No code pushes to remote repositories during current stages (`Don't push any code....`).
-- **Phase 3 UI Scope**:
-  - Ground-up overhaul using Impeccable framework in **Operate Mode** (high information density, clear hierarchy, high scanability, keyboard shortcuts, clean feedback).
-  - Adaptive layout: 3-pane rail architecture on desktop that folds gracefully into single-column responsive cards and bottom navigation on Android.
+- **UI Architecture Scope**:
+  - Full category-standard studio overhaul in **Operate Mode** (approachable tool-first clarity, high scanability, keyboard shortcuts, uniform Material 3 controls, clean feedback).
+  - Adaptive layout: 3-pane rail architecture on desktop (with grouped tool shelves, unified file bar, and toggleable contextual inspector) that adapts cleanly into single-column cards, bottom navigation, full tool drawer, and inspector sheet on Android/compact screens.
 
 ## Brand Commitments
 
 - **Name**: PDF-Ops
-- **Voice**: Crisp, professional, technical, dependable, transparent utility. No promotional hype or patronizing prose.
-- **Visual Identity**: Modern slate palette (deep slate dark mode, crisp paper light mode), semantic status accents (Emerald success, Amber warning, Rose destructive, Indigo primary), clean system sans-serif hierarchy with tabular figures for file sizes and page metrics.
-- **Assets**: Embedded SVG / Material Symbols via Flet, local `icon.ico` and brand assets in `images/`.
+- **Voice**: Crisp, professional, technical, dependable, transparent utility. No promotional hype, internal framework jargon, or patronizing prose.
+- **Standing Category Benchmark**: Sit alongside **Stirling-PDF**, **iLovePDF**, and **Google Material 3** — approachable tool-first cards, instant clarity on both desktop and Android, executed straight as a Modern Slate Utility with zero smuggled quirk.
+- **Visual Identity**: Modern Slate Utility (Deep Slate Dark Mode & Crisp Paper Light Mode), Material 3 tonal elevation and control geometry, semantic status accents (Emerald success, Amber warning, Rose destructive, Electric Blue primary, Cyan automation), clean system sans-serif hierarchy with tabular figures for file sizes and page metrics, and consistent Material Symbols iconography.
+- **Assets**: Embedded SVG / Material Symbols via Flet, local `icon.ico` and brand assets in `packaging/assets/`.
 
 ## Evidence on Hand
 
-- Fully realized and decoupled backend engine in [`pdf_engine.py`](file:///home/muhaimin/Documents/pdf-ops/pdf_engine.py) passing 100% of test suites (14 unit tests in [`tests/`](file:///home/muhaimin/Documents/pdf-ops/tests/)).
-- Reactive application state store in [`app_state.py`](file:///home/muhaimin/Documents/pdf-ops/app_state.py).
-- Comprehensive phased architecture roadmap in [`WAY Forward.md`](file:///home/muhaimin/Documents/pdf-ops/WAY%20Forward.md).
-- Packaging automation specifications for Inno Setup ([`PDF-Ops Build Inno Script.iss`](file:///home/muhaimin/Documents/pdf-ops/PDF-Ops%20Build%20Inno%20Script.iss)) and PyInstaller ([`main.spec`](file:///home/muhaimin/Documents/pdf-ops/main.spec)).
+- Fully realized and decoupled backend engine in [`pdf_engine.py`](file:///home/muhaimin/Documents/pdf-ops/pdf_ops/core/pdf_engine.py) passing 100% of test suites (112 unit tests in [`tests/`](file:///home/muhaimin/Documents/pdf-ops/tests/)).
+- Reactive application state store in [`app_state.py`](file:///home/muhaimin/Documents/pdf-ops/pdf_ops/core/app_state.py).
+- Comprehensive phased architecture roadmap in [`WAY Forward.md`](file:///home/muhaimin/Documents/pdf-ops/docs/WAY%20Forward.md).
+- Packaging automation specifications for Inno Setup and PyInstaller ([`main.spec`](file:///home/muhaimin/Documents/pdf-ops/packaging/main.spec)).
 
 ## Product Principles
 
