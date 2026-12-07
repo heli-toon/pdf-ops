@@ -15,7 +15,10 @@ class AppState:
         self._subscribers.append(callback)
         callback(self.current_file)
 
-    def select_file(self, file_path: str) -> None:
-        self.current_file = str(Path(file_path))
+    def select_file(self, file_path: str | None) -> None:
+        if not file_path or not str(file_path).strip():
+            self.current_file = None
+        else:
+            self.current_file = str(Path(file_path))
         for callback in self._subscribers:
             callback(self.current_file)

@@ -7,6 +7,8 @@ import shutil
 from datetime import datetime
 import time
 
+from pdf_ops.core.theme import ThemeTokens
+
 
 def run_background(page, operation):
     """Run a blocking operation through Flet's page-managed worker executor."""
@@ -60,73 +62,72 @@ def open_folder(folder_path: str):
         print(f"Could not open folder {folder_path}: {e}")
 
 def show_snackbar(page, message, color="success", action="Dismiss", on_action=None):
-    """Show a snackbar notification."""
+    """Show a theme-consistent snackbar notification with >= 4.5:1 contrast."""
     color_map = {
-        "success": ft.Colors.GREEN_600,
-        "error": ft.Colors.RED_600,
-        "info": ft.Colors.BLUE_600,
-        "warning": ft.Colors.ORANGE_600,
+        "success": ThemeTokens.solid_success(),
+        "error": ThemeTokens.solid_danger(),
+        "info": ThemeTokens.solid_primary(),
+        "warning": ThemeTokens.solid_warning(),
     }
-    
-    page.snack_bar = ft.SnackBar(
-        content=ft.Text(message, color=ft.Colors.WHITE, weight=ft.FontWeight.W_500),
-        bgcolor=color_map.get(color, ft.Colors.BLUE_600),
+
+    sb = ft.SnackBar(
+        content=ft.Text(message, color="#FFFFFF", weight=ft.FontWeight.W_500),
+        bgcolor=color_map.get(color, ThemeTokens.solid_primary()),
         action=action,
         on_action=on_action,
     )
-    page.snack_bar.open = True
-    page.update()
+    sb.open = True
+    page.snack_bar = sb
+    if hasattr(page, "show_dialog"):
+        try:
+            page.show_dialog(sb)
+        except Exception:
+            pass
+    try:
+        page.update()
+    except Exception:
+        pass
+
 
 def create_pdf_preview(file_path, page, max_pages=5):
     """Create a preview of a PDF file."""
+    is_dark = getattr(page, "theme_mode", ft.ThemeMode.DARK) == ft.ThemeMode.DARK
     if not file_path or not file_path.lower().endswith('.pdf'):
         return ft.Container(
-            ft.Text("No PDF preview available"),
+            ft.Text("No PDF preview available", color=ThemeTokens.text_secondary(is_dark)),
             alignment=ft.Alignment.CENTER,
             padding=20
         )
-    
+
     try:
-        # Open the PDF file
         pdf_document = fitz.open(file_path)
-        
-        # Create a column for the PDF pages
         pages_column = ft.Column(scroll=ft.ScrollMode.AUTO, spacing=10)
-        
-        # Limit the number of pages to preview
         pages_to_show = min(max_pages, pdf_document.page_count)
-        
-        # Add information about the PDF
+
         pages_column.controls.append(
             ft.Container(
                 ft.Column([
-                    ft.Text(f"Document: {os.path.basename(file_path)}", 
-                          theme_style=ft.TextThemeStyle.TITLE_MEDIUM),
-                    ft.Text(f"Pages: {pdf_document.page_count}", 
-                          theme_style=ft.TextThemeStyle.BODY_MEDIUM),
-                ]),
-                padding=10,
-                border_radius=8,
-                bgcolor=ft.Colors.BLUE_50 if page.theme_mode == ft.ThemeMode.LIGHT else ft.Colors.BLUE_900,
+                    ft.Text(f"Document: {os.path.basename(file_path)}",
+                            size=14, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
+                    ft.Text(f"Pages: {pdf_document.page_count}",
+                            size=12, color=ThemeTokens.text_secondary(is_dark)),
+                ], spacing=2),
+                padding=12,
+                border_radius=ThemeTokens.RADIUS_SM,
+                bgcolor=ThemeTokens.primary_bg(is_dark),
+                border=ft.Border.all(1, ThemeTokens.border_muted(is_dark)),
             )
         )
-        
-        # Add a note if we're not showing all pages
+
         if pages_to_show < pdf_document.page_count:
             pages_column.controls.append(
                 ft.Text(f"Showing first {pages_to_show} of {pdf_document.page_count} pages",
-                      theme_style=ft.TextThemeStyle.BODY_SMALL, 
-                      italic=True)
+                        size=11, color=ThemeTokens.text_muted(is_dark), italic=True)
             )
-        
-        # Generate preview for each page
+
         for page_num in range(pages_to_show):
-            # Get the page
             page_obj = pdf_document.load_page(page_num)
-            
-            # Render page to an image
             pix = page_obj.get_pixmap(matrix=fitz.Matrix(0.5, 0.5))
-            
             img = ft.Image(
                 src=pix.tobytes("png"),
                 width=400,
@@ -135,27 +136,27 @@ def create_pdf_preview(file_path, page, max_pages=5):
             pages_column.controls.append(
                 ft.Container(
                     content=ft.Column([
-                        ft.Text(f"Page {page_num + 1}", theme_style=ft.TextThemeStyle.BODY_SMALL),
+                        ft.Text(f"Page {page_num + 1}", size=11, color=ThemeTokens.text_secondary(is_dark)),
                         img,
-                    ]),
+                    ], spacing=6),
                     padding=10,
-                    border_radius=8,
-                    border=ft.Border.all(1, ft.Colors.GREY_400),
+                    border_radius=ThemeTokens.RADIUS_SM,
+                    bgcolor=ThemeTokens.bg_card(is_dark),
+                    border=ft.Border.all(1, ThemeTokens.border_muted(is_dark)),
                 )
             )
-        
-        # Close the PDF document
+
         pdf_document.close()
-        
         return pages_column
-        
+
     except Exception as e:
         return ft.Container(
-            ft.Text(f"Error generating preview: {str(e)}"),
+            ft.Text(f"Error generating preview: {str(e)}", color=ThemeTokens.text_primary(is_dark)),
             alignment=ft.Alignment.CENTER,
             padding=20,
-            bgcolor=ft.Colors.RED_100 if page.theme_mode == ft.ThemeMode.LIGHT else ft.Colors.RED_900,
-            border_radius=8,
+            bgcolor=ThemeTokens.danger_bg(is_dark),
+            border=ft.Border.all(1, ThemeTokens.danger(is_dark)),
+            border_radius=ThemeTokens.RADIUS_SM,
         )
 
 def update_progress(progress_bar, progress_text, value, text=""):
