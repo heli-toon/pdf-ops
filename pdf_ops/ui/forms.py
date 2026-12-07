@@ -28,7 +28,7 @@ from pdf_ops.core.pdf_engine import (
     inspect_pdf_forms,
     render_form_page_preview,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
@@ -442,10 +442,10 @@ class FormFillerView:
     def _show_feedback(self, message: str, level: str = "info", output_path: str | None = None) -> None:
         is_dark = self._is_dark()
         color_map = {
-            "success": (ThemeTokens.ACCENT_SUCCESS, ft.Icons.CHECK_CIRCLE_OUTLINE),
-            "error": (ThemeTokens.ACCENT_DANGER, ft.Icons.ERROR_OUTLINE),
-            "warning": (ThemeTokens.ACCENT_WARNING, ft.Icons.WARNING_AMBER),
-            "info": (ThemeTokens.ACCENT_PRIMARY, ft.Icons.INFO_OUTLINE),
+            "success": (ThemeTokens.success(is_dark), ft.Icons.CHECK_CIRCLE_OUTLINE),
+            "error": (ThemeTokens.danger(is_dark), ft.Icons.ERROR_OUTLINE),
+            "warning": (ThemeTokens.warning(is_dark), ft.Icons.WARNING_AMBER),
+            "info": (ThemeTokens.primary(is_dark), ft.Icons.INFO_OUTLINE),
         }
         accent, icon = color_map.get(level, color_map["info"])
 
@@ -488,7 +488,7 @@ class FormFillerView:
 
         if self.form_summary is None:
             self._header_badge_slot.controls.append(
-                make_badge("Form Unavailable", ThemeTokens.ACCENT_DANGER, ThemeTokens.DARK_TEXT_PRIMARY, ft.Icons.LOCK)
+                make_badge("Form Unavailable", ThemeTokens.solid_danger(), "#FFFFFF", ft.Icons.LOCK)
             )
             return
 
@@ -498,8 +498,8 @@ class FormFillerView:
             self._header_badge_slot.controls.append(
                 make_badge(
                     f"{fillable} Fillable Field{'s' if fillable != 1 else ''}",
-                    ThemeTokens.ACCENT_PRIMARY,
-                    ThemeTokens.DARK_TEXT_PRIMARY,
+                    ThemeTokens.solid_primary(),
+                    "#FFFFFF",
                     ft.Icons.DYNAMIC_FORM,
                 )
             )
@@ -507,8 +507,8 @@ class FormFillerView:
             self._header_badge_slot.controls.append(
                 make_badge(
                     f"{total} Read-Only Fields",
-                    ThemeTokens.ACCENT_WARNING,
-                    ThemeTokens.DARK_TEXT_PRIMARY,
+                    ThemeTokens.solid_warning(),
+                    "#FFFFFF",
                     ft.Icons.LOCK_OUTLINE,
                 )
             )
@@ -534,8 +534,8 @@ class FormFillerView:
         chips = [
             make_badge(
                 f"Progress: {filled}/{fillable} filled",
-                ThemeTokens.ACCENT_SUCCESS if filled == fillable and fillable > 0 else ThemeTokens.bg_hover(is_dark),
-                ThemeTokens.DARK_TEXT_PRIMARY if filled == fillable and fillable > 0 else ThemeTokens.text_primary(is_dark),
+                ThemeTokens.solid_success() if filled == fillable and fillable > 0 else ThemeTokens.bg_hover(is_dark),
+                "#FFFFFF" if filled == fillable and fillable > 0 else ThemeTokens.text_primary(is_dark),
                 ft.Icons.TASK_ALT,
             ),
         ]
@@ -584,7 +584,7 @@ class FormFillerView:
 
         if not self.preview_data:
             self._canvas_host.content = ft.Container(
-                content=ft.Text("Preview unavailable for this document.", size=12, color=ThemeTokens.ACCENT_WARNING),
+                content=ft.Text("Preview unavailable for this document.", size=12, color=ThemeTokens.warning(is_dark)),
                 height=320,
                 alignment=ft.Alignment.CENTER,
                 border_radius=ThemeTokens.RADIUS_MD,
@@ -616,7 +616,7 @@ class FormFillerView:
             is_ro = bool(ov["is_read_only"])
 
             if is_active:
-                border_color = ThemeTokens.ACCENT_PRIMARY
+                border_color = ThemeTokens.primary(is_dark)
                 bg_color = "#3B82F633"
                 border_w = 2.0
             elif is_ro:
@@ -647,7 +647,7 @@ class FormFillerView:
                         left=left,
                         top=max(0.0, top - 16.0),
                         content=ft.Text(f"#{ov['tab_index']}", size=9, weight=ft.FontWeight.W_700, color=ft.Colors.WHITE),
-                        bgcolor=ThemeTokens.ACCENT_PRIMARY,
+                        bgcolor=ThemeTokens.solid_primary(),
                         padding=padding_symmetric(horizontal=4, vertical=1),
                         border_radius=3,
                     )
@@ -894,11 +894,15 @@ class FormFillerView:
 
             is_active = desc.key == self.active_field_key
             badges: list[ft.Control] = [
-                make_badge(f"#{desc.tab_index}", ThemeTokens.ACCENT_PRIMARY if is_active else ThemeTokens.bg_hover(is_dark), ft.Colors.WHITE if is_active else ThemeTokens.text_secondary(is_dark)),
+                make_badge(
+                    f"#{desc.tab_index}",
+                    ThemeTokens.solid_primary() if is_active else ThemeTokens.bg_hover(is_dark),
+                    "#FFFFFF" if is_active else ThemeTokens.text_secondary(is_dark),
+                ),
                 make_badge(desc.field_type_label, ThemeTokens.bg_surface(is_dark), ThemeTokens.text_secondary(is_dark)),
             ]
             if desc.is_required:
-                badges.append(make_badge("Required", ThemeTokens.ACCENT_WARNING, ThemeTokens.DARK_TEXT_PRIMARY))
+                badges.append(make_badge("Required", ThemeTokens.solid_warning(), "#FFFFFF"))
             if desc.is_read_only:
                 badges.append(make_badge("Read-Only", ThemeTokens.bg_hover(is_dark), ThemeTokens.text_muted(is_dark)))
 
@@ -929,7 +933,7 @@ class FormFillerView:
                 border_radius=ThemeTokens.RADIUS_SM,
                 border=ft.Border.all(
                     1.5 if is_active else 1,
-                    ThemeTokens.ACCENT_PRIMARY if is_active else ThemeTokens.border_muted(is_dark),
+                    ThemeTokens.primary(is_dark) if is_active else ThemeTokens.border_muted(is_dark),
                 ),
                 bgcolor=ThemeTokens.bg_surface(is_dark),
                 on_click=lambda e, k=desc.key: self.focus_field(k, attempt_control_focus=False),
@@ -965,6 +969,8 @@ class FormFillerView:
                         ],
                         spacing=8,
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        wrap=True,
+                        run_spacing=6,
                     ),
                     ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                     ft.Container(
@@ -1017,8 +1023,8 @@ class FormFillerView:
                         disabled=disabled,
                         on_click=lambda e: self._trigger_save(flatten=True),
                         style=ft.ButtonStyle(
-                            bgcolor=ThemeTokens.ACCENT_PRIMARY,
-                            color=ft.Colors.WHITE,
+                            bgcolor=ThemeTokens.solid_primary(),
+                            color="#FFFFFF",
                             shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                         ),
                     ),
@@ -1040,28 +1046,12 @@ class FormFillerView:
 
         return ft.Column(
             [
-                ft.Row(
-                    [
-                        ft.Column(
-                            [
-                                ft.Text(
-                                    "Interactive Form Filler & Flattener",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                ft.Text(
-                                    "Inspect AcroForm fields, fill values in tab order, and export editable or flattened read-only PDFs.",
-                                    size=12,
-                                    color=ThemeTokens.text_secondary(is_dark),
-                                ),
-                            ],
-                            spacing=2,
-                            expand=True,
-                        ),
-                        self._header_badge_slot,
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                page_header(
+                    title="Interactive Form Filler & Flattener",
+                    subtitle="Inspect AcroForm fields, fill values in tab order, and export editable or flattened read-only PDFs",
+                    icon=ft.Icons.DYNAMIC_FORM,
+                    is_dark=is_dark,
+                    trailing=self._header_badge_slot,
                 ),
                 self._metrics_strip,
                 self._feedback_container,

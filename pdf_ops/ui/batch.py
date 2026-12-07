@@ -36,7 +36,7 @@ from pdf_ops.core.pdf_engine import (
     run_batch_pipeline,
     validate_pipeline_steps,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     open_folder,
     reset_progress,
@@ -153,7 +153,7 @@ class BatchPipelineView:
             value=0.0,
             visible=True,
             height=6,
-            color=ThemeTokens.ACCENT_CYAN,
+            color=ThemeTokens.solid_cyan(),
         )
         self._batch_progress_text = ft.Text(self.batch_progress_label, size=11)
 
@@ -484,10 +484,10 @@ class BatchPipelineView:
     def _show_feedback(self, message: str, level: str = "info", output_dir: str | None = None) -> None:
         is_dark = self._is_dark()
         color_map = {
-            "success": (ThemeTokens.ACCENT_SUCCESS, ft.Icons.CHECK_CIRCLE_OUTLINE),
-            "error": (ThemeTokens.ACCENT_DANGER, ft.Icons.ERROR_OUTLINE),
-            "warning": (ThemeTokens.ACCENT_WARNING, ft.Icons.WARNING_AMBER),
-            "info": (ThemeTokens.ACCENT_PRIMARY, ft.Icons.INFO_OUTLINE),
+            "success": (ThemeTokens.success(is_dark), ft.Icons.CHECK_CIRCLE_OUTLINE),
+            "error": (ThemeTokens.danger(is_dark), ft.Icons.ERROR_OUTLINE),
+            "warning": (ThemeTokens.warning(is_dark), ft.Icons.WARNING_AMBER),
+            "info": (ThemeTokens.primary(is_dark), ft.Icons.INFO_OUTLINE),
         }
         accent, icon = color_map.get(level, color_map["info"])
         controls: list[ft.Control] = [
@@ -524,7 +524,7 @@ class BatchPipelineView:
 
         if self.is_running:
             self._header_badge_slot.controls.append(
-                make_badge("Batch Running", ThemeTokens.ACCENT_CYAN, ThemeTokens.DARK_TEXT_PRIMARY, ft.Icons.SYNC)
+                make_badge("Batch Running", ThemeTokens.solid_cyan(), "#FFFFFF", ft.Icons.SYNC)
             )
             return
 
@@ -537,12 +537,12 @@ class BatchPipelineView:
         done_count = sum(1 for i in self.queue_items if i.status == "done")
         failed_count = sum(1 for i in self.queue_items if i.status == "failed")
         if done_count or failed_count:
-            badge_bg = ThemeTokens.ACCENT_SUCCESS if failed_count == 0 else ThemeTokens.ACCENT_WARNING
+            badge_bg = ThemeTokens.solid_success() if failed_count == 0 else ThemeTokens.solid_warning()
             self._header_badge_slot.controls.append(
                 make_badge(
                     f"{done_count}/{len(self.queue_items)} Done",
                     badge_bg,
-                    ThemeTokens.DARK_TEXT_PRIMARY,
+                    "#FFFFFF",
                     ft.Icons.TASK_ALT,
                 )
             )
@@ -550,8 +550,8 @@ class BatchPipelineView:
             self._header_badge_slot.controls.append(
                 make_badge(
                     f"{len(self.queue_items)} Queued",
-                    ThemeTokens.ACCENT_PRIMARY,
-                    ThemeTokens.DARK_TEXT_PRIMARY,
+                    ThemeTokens.solid_primary(),
+                    "#FFFFFF",
                     ft.Icons.LAYERS,
                 )
             )
@@ -580,23 +580,23 @@ class BatchPipelineView:
 
         self._metrics_strip.controls = [
             _chip("Queued PDFs", str(total_files), ThemeTokens.text_primary(is_dark)),
-            _chip("Total Pages", str(total_pages), ThemeTokens.ACCENT_PRIMARY),
+            _chip("Total Pages", str(total_pages), ThemeTokens.primary(is_dark)),
             _chip("Input Payload", _format_bytes(total_bytes), ThemeTokens.text_primary(is_dark)),
-            _chip("Active Steps", str(enabled_steps), ThemeTokens.ACCENT_CYAN),
+            _chip("Active Steps", str(enabled_steps), ThemeTokens.cyan(is_dark)),
             _chip(
                 "Workers",
                 f"{self.max_workers} ({'Proc' if self.use_processes else 'Thread'})",
-                ThemeTokens.ACCENT_SUCCESS,
+                ThemeTokens.success(is_dark),
             ),
         ]
 
     def _status_badge(self, status: str, is_dark: bool) -> ft.Container:
         mapping = {
             "pending": ("Pending", ThemeTokens.bg_hover(is_dark), ThemeTokens.text_secondary(is_dark), ft.Icons.SCHEDULE),
-            "processing": ("Processing", ThemeTokens.ACCENT_CYAN, ft.Colors.WHITE, ft.Icons.AUTORENEW),
-            "done": ("Done", ThemeTokens.ACCENT_SUCCESS, ft.Colors.WHITE, ft.Icons.CHECK_CIRCLE),
-            "failed": ("Failed", ThemeTokens.ACCENT_DANGER, ft.Colors.WHITE, ft.Icons.ERROR),
-            "skipped": ("Skipped", ThemeTokens.ACCENT_WARNING, ft.Colors.WHITE, ft.Icons.SKIP_NEXT),
+            "processing": ("Processing", ThemeTokens.solid_cyan(), "#FFFFFF", ft.Icons.AUTORENEW),
+            "done": ("Done", ThemeTokens.solid_success(), "#FFFFFF", ft.Icons.CHECK_CIRCLE),
+            "failed": ("Failed", ThemeTokens.solid_danger(), "#FFFFFF", ft.Icons.ERROR),
+            "skipped": ("Skipped", ThemeTokens.solid_warning(), "#FFFFFF", ft.Icons.SKIP_NEXT),
         }
         label, bg, fg, icon = mapping.get(status, mapping["pending"])
         return make_badge(label, bg, fg, icon)
@@ -615,8 +615,8 @@ class BatchPipelineView:
                             disabled=self.is_running,
                             on_click=lambda e: self.trigger_pick_files(),
                             style=ft.ButtonStyle(
-                                bgcolor=ThemeTokens.ACCENT_PRIMARY,
-                                color=ft.Colors.WHITE,
+                                bgcolor=ThemeTokens.solid_primary(),
+                                color="#FFFFFF",
                                 shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                             ),
                         ),
@@ -662,7 +662,7 @@ class BatchPipelineView:
             body: ft.Control = ft.Container(
                 content=ft.Column(
                     [
-                        ft.Icon(ft.Icons.AUTO_AWESOME_MOTION_OUTLINED, size=36, color=ThemeTokens.ACCENT_CYAN),
+                        ft.Icon(ft.Icons.AUTO_AWESOME_MOTION_OUTLINED, size=36, color=ThemeTokens.cyan(is_dark)),
                         ft.Text(
                             "No documents in the batch queue yet",
                             size=13,
@@ -718,7 +718,7 @@ class BatchPipelineView:
                                 ft.Text(
                                     detail,
                                     size=10,
-                                    color=ThemeTokens.ACCENT_DANGER if item.status == "failed" else ThemeTokens.text_muted(is_dark),
+                                    color=ThemeTokens.danger(is_dark) if item.status == "failed" else ThemeTokens.text_muted(is_dark),
                                     overflow=ft.TextOverflow.ELLIPSIS,
                                 )
                             ),
@@ -1127,8 +1127,8 @@ class BatchPipelineView:
         preset_dropdown = ft.Dropdown(
             label="Recipe Preset",
             value=self.selected_preset,
-            width=260,
             dense=True,
+            width=240,
             options=[ft.dropdown.Option(name) for name in BATCH_RECIPE_PRESETS.keys()],
             on_select=lambda e: self.select_preset(e.control.value),
         )
@@ -1136,8 +1136,8 @@ class BatchPipelineView:
         add_step_dropdown = ft.Dropdown(
             label="Add Pipeline Operation",
             value=self.step_to_add,
-            width=220,
             dense=True,
+            width=220,
             options=[
                 ft.dropdown.Option(sid, str(meta["label"]))
                 for sid, meta in BATCH_STEP_CATALOG.items()
@@ -1180,8 +1180,8 @@ class BatchPipelineView:
                                             [
                                                 make_badge(
                                                     f"STEP {idx + 1}",
-                                                    ThemeTokens.ACCENT_PRIMARY if step.enabled else ThemeTokens.bg_hover(is_dark),
-                                                    ft.Colors.WHITE if step.enabled else ThemeTokens.text_muted(is_dark),
+                                                    ThemeTokens.solid_primary() if step.enabled else ThemeTokens.bg_hover(is_dark),
+                                                    "#FFFFFF" if step.enabled else ThemeTokens.text_muted(is_dark),
                                                 ),
                                                 ft.Checkbox(
                                                     value=step.enabled,
@@ -1244,7 +1244,7 @@ class BatchPipelineView:
                         border_radius=ThemeTokens.RADIUS_SM,
                         border=ft.Border.all(
                             1,
-                            ThemeTokens.ACCENT_PRIMARY if step.enabled else ThemeTokens.border_muted(is_dark),
+                            ThemeTokens.primary(is_dark) if step.enabled else ThemeTokens.border_muted(is_dark),
                         ),
                         bgcolor=ThemeTokens.bg_surface(is_dark),
                     )
@@ -1259,7 +1259,7 @@ class BatchPipelineView:
                     ft.Row(
                         [
                             ft.Text("2. Workflow Recipe Builder", size=13, weight=ft.FontWeight.W_700, color=ThemeTokens.text_primary(is_dark)),
-                            ft.Text(chain_preview, size=11, color=ThemeTokens.ACCENT_CYAN, overflow=ft.TextOverflow.ELLIPSIS),
+                            ft.Text(chain_preview, size=11, color=ThemeTokens.cyan(is_dark), overflow=ft.TextOverflow.ELLIPSIS),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     ),
@@ -1312,7 +1312,7 @@ class BatchPipelineView:
                     ft.Text("3. Output Routing & Concurrency", size=13, weight=ft.FontWeight.W_700, color=ThemeTokens.text_primary(is_dark)),
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.FOLDER_OUTLINED, size=18, color=ThemeTokens.ACCENT_PRIMARY),
+                            ft.Icon(ft.Icons.FOLDER_OUTLINED, size=18, color=ThemeTokens.primary(is_dark)),
                             ft.Column(
                                 [
                                     ft.Text("Output Directory", size=10, color=ThemeTokens.text_muted(is_dark)),
@@ -1349,7 +1349,7 @@ class BatchPipelineView:
                                 value=preset_value,
                                 hint_text="Custom template",
                                 dense=True,
-                                width=270,
+                                width=240,
                                 options=preset_options,
                                 on_select=lambda e: self.set_naming_template(e.control.value),
                             ),
@@ -1366,7 +1366,7 @@ class BatchPipelineView:
                     ),
                     ft.Row(
                         [
-                            ft.Text(f"Filename Preview: {preview_name}", size=11, color=ThemeTokens.ACCENT_SUCCESS, expand=True),
+                            ft.Text(f"Filename Preview: {preview_name}", size=11, color=ThemeTokens.success(is_dark), expand=True),
                             ft.Switch(
                                 label="Overwrite Existing",
                                 value=self.overwrite_existing,
@@ -1375,6 +1375,8 @@ class BatchPipelineView:
                             ),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        wrap=True,
+                        run_spacing=6,
                     ),
                     ft.Row(
                         [
@@ -1450,14 +1452,15 @@ class BatchPipelineView:
                                 disabled=not can_run,
                                 on_click=lambda e: self._trigger_run_batch(),
                                 style=ft.ButtonStyle(
-                                    bgcolor=ThemeTokens.ACCENT_PRIMARY,
-                                    color=ft.Colors.WHITE,
+                                    bgcolor=ThemeTokens.solid_primary(),
+                                    color="#FFFFFF",
                                     shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                                 ),
                             ),
                         ],
                         spacing=10,
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        wrap=True,
                     ),
                     self._batch_progress_bar,
                 ],
@@ -1465,7 +1468,7 @@ class BatchPipelineView:
             ),
             padding=12,
             border_radius=ThemeTokens.RADIUS_MD,
-            border=ft.Border.all(1, ThemeTokens.ACCENT_CYAN if self.is_running else ThemeTokens.border_muted(is_dark)),
+            border=ft.Border.all(1, ThemeTokens.cyan(is_dark) if self.is_running else ThemeTokens.border_muted(is_dark)),
             bgcolor=ThemeTokens.bg_card(is_dark),
         )
 
@@ -1492,27 +1495,27 @@ class BatchPipelineView:
                         [
                             ft.Row(
                                 [
-                                    ft.Icon(ft.Icons.SUMMARIZE_OUTLINED, size=18, color=ThemeTokens.ACCENT_SUCCESS),
+                                    ft.Icon(ft.Icons.SUMMARIZE_OUTLINED, size=18, color=ThemeTokens.success(is_dark)),
                                     ft.Text("Post-Batch Summary Log", size=13, weight=ft.FontWeight.W_700, color=ThemeTokens.text_primary(is_dark)),
                                 ],
                                 spacing=6,
                             ),
                             ft.Row(
                                 [
-                                    make_badge(f"{report['succeeded']} Succeeded", ThemeTokens.ACCENT_SUCCESS, ft.Colors.WHITE),
+                                    make_badge(f"{report['succeeded']} Succeeded", ThemeTokens.solid_success(), "#FFFFFF"),
                                     make_badge(
                                         f"{report['failed']} Failed",
-                                        ThemeTokens.ACCENT_DANGER if report["failed"] else ThemeTokens.bg_hover(is_dark),
-                                        ft.Colors.WHITE if report["failed"] else ThemeTokens.text_muted(is_dark),
+                                        ThemeTokens.solid_danger() if report["failed"] else ThemeTokens.bg_hover(is_dark),
+                                        "#FFFFFF" if report["failed"] else ThemeTokens.text_secondary(is_dark),
                                     ),
-                                    make_badge(delta_text, ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
+                                    make_badge(delta_text, ThemeTokens.bg_hover(is_dark), ThemeTokens.primary(is_dark)),
                                     ft.FilledButton(
                                         "Open Output Directory",
                                         icon=ft.Icons.FOLDER_OPEN,
                                         on_click=lambda e, p=report["output_dir"]: open_folder(p),
                                         style=ft.ButtonStyle(
-                                            bgcolor=ThemeTokens.ACCENT_SUCCESS,
-                                            color=ft.Colors.WHITE,
+                                            bgcolor=ThemeTokens.solid_success(),
+                                            color="#FFFFFF",
                                             shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                                         ),
                                     ),
@@ -1548,7 +1551,7 @@ class BatchPipelineView:
             ),
             padding=12,
             border_radius=ThemeTokens.RADIUS_MD,
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS if report["failed"] == 0 else ThemeTokens.ACCENT_WARNING),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark) if report["failed"] == 0 else ThemeTokens.warning(is_dark)),
             bgcolor=ThemeTokens.bg_card(is_dark),
         )
 
@@ -1556,34 +1559,17 @@ class BatchPipelineView:
         is_dark = self._is_dark()
         self._refresh_all_panels()
 
-        header = ft.Row(
-            [
-                ft.Column(
-                    [
-                        ft.Text(
-                            "Batch Automation & Multi-File Pipeline",
-                            size=16,
-                            weight=ft.FontWeight.W_700,
-                            color=ThemeTokens.text_primary(is_dark),
-                        ),
-                        ft.Text(
-                            "Queue folders or multiple PDFs, chain reusable recipes, and process locally across CPU cores",
-                            size=12,
-                            color=ThemeTokens.text_secondary(is_dark),
-                        ),
-                    ],
-                    spacing=2,
-                    expand=True,
-                ),
-                self._header_badge_slot,
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        header = page_header(
+            title="Batch Automation & Multi-File Pipeline",
+            subtitle="Queue folders or multiple PDFs, chain reusable recipes, and process locally across CPU cores",
+            icon=ft.Icons.AUTO_AWESOME_MOTION,
+            is_dark=is_dark,
+            trailing=self._header_badge_slot,
         )
 
         return ft.Column(
             [
                 header,
-                ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                 self._metrics_strip,
                 self._feedback_container,
                 self._queue_host,

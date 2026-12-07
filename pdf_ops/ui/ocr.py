@@ -23,7 +23,7 @@ from pdf_ops.core.pdf_engine import (
     get_available_ocr_languages,
     inspect_pdf,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
@@ -188,7 +188,7 @@ class OfflineOCRView:
         self._active_doc_container.content = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.ACCENT_SUCCESS),
+                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.success(is_dark)),
                     ft.Column(
                         [
                             ft.Text(name, size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
@@ -197,14 +197,14 @@ class OfflineOCRView:
                         spacing=1,
                         expand=True,
                     ),
-                    make_badge("Offline", ThemeTokens.bg_surface(is_dark), ThemeTokens.ACCENT_SUCCESS),
+                    make_badge("Offline", ThemeTokens.success_bg(is_dark), ThemeTokens.success(is_dark)),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             ),
             padding=10,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_hover(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS if is_dark else ThemeTokens.border_muted(is_dark)),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark) if is_dark else ThemeTokens.border_muted(is_dark)),
         )
 
     def build_ui(self) -> ft.Control:
@@ -218,34 +218,14 @@ class OfflineOCRView:
         self._text_preview.color = ThemeTokens.text_primary(is_dark)
         self._text_meta.color = ThemeTokens.text_secondary(is_dark)
 
-        # Header
-        header = ft.Row(
-            [
-                ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(
-                                    "🔍 True Offline OCR Engine",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                make_badge("Phase 5", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
-                                make_badge("100% Offline", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_SUCCESS),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(
-                            "On-device optical character recognition — no cloud uploads, telemetry, or data leakage",
-                            size=12,
-                            color=ThemeTokens.text_secondary(is_dark),
-                        ),
-                    ],
-                    spacing=2,
-                ),
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        header = page_header(
+            title="Offline OCR Engine",
+            subtitle="On-device optical character recognition with zero cloud uploads or telemetry",
+            icon=ft.Icons.DOCUMENT_SCANNER,
+            is_dark=is_dark,
+            badge_text="100% Offline",
+            badge_bg=ThemeTokens.success_bg(is_dark),
+            badge_fg=ThemeTokens.success(is_dark),
         )
 
         # Settings Card
@@ -254,7 +234,7 @@ class OfflineOCRView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.TUNE, size=18, color=ThemeTokens.ACCENT_PRIMARY),
+                            ft.Icon(ft.Icons.TUNE, size=18, color=ThemeTokens.primary(is_dark)),
                             ft.Text(
                                 "OCR Configuration & Pre-processing",
                                 size=13,
@@ -295,14 +275,14 @@ class OfflineOCRView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.SEARCH, size=18, color=ThemeTokens.ACCENT_PRIMARY),
+                            ft.Icon(ft.Icons.SEARCH, size=18, color=ThemeTokens.primary(is_dark)),
                             ft.Text(
                                 "Dual-Layer Searchable PDF",
                                 size=13,
                                 weight=ft.FontWeight.W_600,
                                 color=ThemeTokens.text_primary(is_dark),
                             ),
-                            make_badge("Ctrl+F Ready", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_CYAN),
+                            make_badge("Ctrl+F Ready", ThemeTokens.cyan_bg(is_dark), ThemeTokens.cyan(is_dark)),
                         ],
                         spacing=8,
                     ),
@@ -339,7 +319,7 @@ class OfflineOCRView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.TEXT_SNIPPET, size=18, color=ThemeTokens.ACCENT_PRIMARY),
+                            ft.Icon(ft.Icons.TEXT_SNIPPET, size=18, color=ThemeTokens.primary(is_dark)),
                             ft.Text(
                                 "Text Extraction & Export Studio",
                                 size=13,
@@ -569,7 +549,7 @@ class OfflineOCRView:
 
     def _show_feedback(self, message: str, status_type: str = "info"):
         is_dark = self._is_dark()
-        color = ThemeTokens.ACCENT_PRIMARY if status_type == "info" else ThemeTokens.ACCENT_DANGER
+        color = ThemeTokens.primary(is_dark) if status_type == "info" else ThemeTokens.danger(is_dark)
         self._feedback_container.content = ft.Container(
             content=ft.Row(
                 [
@@ -603,7 +583,7 @@ class OfflineOCRView:
         self._feedback_container.content = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.ACCENT_SUCCESS),
+                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.success(is_dark)),
                     ft.Column(
                         [
                             ft.Text(title, size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
@@ -623,7 +603,7 @@ class OfflineOCRView:
             padding=12,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_card(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark)),
         )
         self._feedback_container.visible = True
         try:

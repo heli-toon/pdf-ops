@@ -27,7 +27,7 @@ from pdf_ops.core.pdf_engine import (
     export_diff_report_pdf,
     inspect_pdf_pair,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
@@ -483,10 +483,10 @@ class DocumentDiffView:
     def _show_feedback(self, message: str, level: str = "info", output_path: str | None = None) -> None:
         is_dark = self._is_dark()
         color_map = {
-            "success": (ThemeTokens.ACCENT_SUCCESS, ft.Icons.CHECK_CIRCLE_OUTLINE),
-            "error": (ThemeTokens.ACCENT_DANGER, ft.Icons.ERROR_OUTLINE),
-            "warning": (ThemeTokens.ACCENT_WARNING, ft.Icons.WARNING_AMBER),
-            "info": (ThemeTokens.ACCENT_PRIMARY, ft.Icons.INFO_OUTLINE),
+            "success": (ThemeTokens.success(is_dark), ft.Icons.CHECK_CIRCLE_OUTLINE),
+            "error": (ThemeTokens.danger(is_dark), ft.Icons.ERROR_OUTLINE),
+            "warning": (ThemeTokens.warning(is_dark), ft.Icons.WARNING_AMBER),
+            "info": (ThemeTokens.primary(is_dark), ft.Icons.INFO_OUTLINE),
         }
         accent, icon = color_map.get(level, color_map["info"])
 
@@ -531,7 +531,7 @@ class DocumentDiffView:
 
         if not self.comparison:
             self._header_badge_slot.controls.append(
-                make_badge("Ready to Compare", ThemeTokens.ACCENT_PRIMARY, ThemeTokens.DARK_TEXT_PRIMARY, ft.Icons.COMPARE)
+                make_badge("Ready to Compare", ThemeTokens.solid_primary(), "#FFFFFF", ft.Icons.COMPARE)
             )
             return
 
@@ -539,14 +539,14 @@ class DocumentDiffView:
         pages_changed = int(self.comparison.get("pages_changed", 0))
         if pages_changed == 0 and total_changes == 0:
             self._header_badge_slot.controls.append(
-                make_badge("Documents Identical", ThemeTokens.ACCENT_SUCCESS, ThemeTokens.DARK_TEXT_PRIMARY, ft.Icons.VERIFIED)
+                make_badge("Documents Identical", ThemeTokens.solid_success(), "#FFFFFF", ft.Icons.VERIFIED)
             )
         else:
             self._header_badge_slot.controls.append(
                 make_badge(
                     self.comparison.get("summary_label", f"{total_changes} changes"),
-                    ThemeTokens.ACCENT_WARNING if total_changes else ThemeTokens.ACCENT_PRIMARY,
-                    ThemeTokens.DARK_TEXT_PRIMARY,
+                    ThemeTokens.solid_warning() if total_changes else ThemeTokens.solid_primary(),
+                    "#FFFFFF",
                     ft.Icons.DIFFERENCE,
                 )
             )
@@ -569,20 +569,14 @@ class DocumentDiffView:
         return ft.Container(
             content=ft.Row(
                 [
-                    ft.Container(
-                        width=4,
-                        height=38,
-                        border_radius=2,
-                        bgcolor=accent if has_file else ThemeTokens.border_muted(is_dark),
-                    ),
                     ft.Column(
                         [
                             ft.Row(
                                 [
                                     make_badge(
                                         "VERSION A" if slot == "a" else "VERSION B",
-                                        accent if has_file else ThemeTokens.bg_hover(is_dark),
-                                        ft.Colors.WHITE if has_file else ThemeTokens.text_muted(is_dark),
+                                        (ThemeTokens.solid_danger() if slot == "a" else ThemeTokens.solid_success()) if has_file else ThemeTokens.bg_hover(is_dark),
+                                        "#FFFFFF" if has_file else ThemeTokens.text_secondary(is_dark),
                                     ),
                                     ft.Text(
                                         title,
@@ -623,8 +617,8 @@ class DocumentDiffView:
 
     def _render_launcher(self) -> None:
         is_dark = self._is_dark()
-        card_a = self._build_file_slot_card("a", self.file_a, ThemeTokens.ACCENT_DANGER, "Baseline Revision")
-        card_b = self._build_file_slot_card("b", self.file_b, ThemeTokens.ACCENT_SUCCESS, "Revised Document")
+        card_a = self._build_file_slot_card("a", self.file_a, ThemeTokens.danger(is_dark), "Baseline Revision")
+        card_b = self._build_file_slot_card("b", self.file_b, ThemeTokens.success(is_dark), "Revised Document")
 
         can_compare = bool(self.file_a and self.file_b and os.path.exists(self.file_a) and os.path.exists(self.file_b))
         action_col = ft.Row(
@@ -641,7 +635,7 @@ class DocumentDiffView:
                     disabled=not can_compare,
                     on_click=lambda e: self.run_comparison(),
                     style=ft.ButtonStyle(
-                        bgcolor=ThemeTokens.ACCENT_PRIMARY,
+                        bgcolor=ThemeTokens.solid_primary(),
                         color=ft.Colors.WHITE,
                         shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                     ),
@@ -786,20 +780,20 @@ class DocumentDiffView:
             [
                 make_badge(
                     f"+{add_cnt} Addition{'s' if add_cnt != 1 else ''}",
-                    ThemeTokens.ACCENT_SUCCESS_BG_DARK if is_dark else ThemeTokens.ACCENT_SUCCESS_BG_LIGHT,
-                    ThemeTokens.ACCENT_SUCCESS,
+                    ThemeTokens.success_bg(is_dark),
+                    ThemeTokens.success(is_dark),
                     ft.Icons.ADD_CIRCLE_OUTLINE,
                 ),
                 make_badge(
                     f"-{del_cnt} Deletion{'s' if del_cnt != 1 else ''}",
-                    ThemeTokens.ACCENT_DANGER_BG_DARK if is_dark else ThemeTokens.ACCENT_DANGER_BG_LIGHT,
-                    ThemeTokens.ACCENT_DANGER,
+                    ThemeTokens.danger_bg(is_dark),
+                    ThemeTokens.danger(is_dark),
                     ft.Icons.REMOVE_CIRCLE_OUTLINE,
                 ),
                 make_badge(
                     f"~{mod_cnt} Modified",
-                    ThemeTokens.ACCENT_WARNING_BG_DARK if is_dark else ThemeTokens.ACCENT_WARNING_BG_LIGHT,
-                    ThemeTokens.ACCENT_WARNING,
+                    ThemeTokens.warning_bg(is_dark),
+                    ThemeTokens.warning(is_dark),
                     ft.Icons.EDIT,
                 ),
                 make_badge(
@@ -811,7 +805,7 @@ class DocumentDiffView:
                 make_badge(
                     f"Visual Delta: {avg_pct:.2f}%",
                     ThemeTokens.bg_card(is_dark),
-                    ThemeTokens.ACCENT_CYAN,
+                    ThemeTokens.cyan(is_dark),
                     ft.Icons.GRADIENT,
                 ),
             ]
@@ -825,6 +819,7 @@ class DocumentDiffView:
         highlights: list[dict],
         pane: str,
     ) -> ft.Control:
+        is_dark = self._is_dark()
         stack_children: list[ft.Control] = [
             ft.Image(
                 src=png_bytes,
@@ -839,13 +834,13 @@ class DocumentDiffView:
             ctype = hl["change_type"]
             is_active = hl["change_id"] == self.active_change_id
             if ctype == "added":
-                border_col = ThemeTokens.ACCENT_SUCCESS
+                border_col = ThemeTokens.success(is_dark)
                 fill_col = "#10B98144" if is_active else "#10B98126"
             elif ctype == "deleted":
-                border_col = ThemeTokens.ACCENT_DANGER
+                border_col = ThemeTokens.danger(is_dark)
                 fill_col = "#EF444444" if is_active else "#EF444426"
             else:
-                border_col = ThemeTokens.ACCENT_WARNING
+                border_col = ThemeTokens.warning(is_dark)
                 fill_col = "#F59E0B44" if is_active else "#F59E0B26"
 
             stack_children.append(
@@ -910,10 +905,10 @@ class DocumentDiffView:
                 [
                     ft.Row(
                         [
-                            make_badge("Unified Heatmap", ThemeTokens.ACCENT_PRIMARY, ft.Colors.WHITE),
-                            make_badge("Rose = Removed", ThemeTokens.ACCENT_DANGER, ft.Colors.WHITE),
-                            make_badge("Emerald = Added", ThemeTokens.ACCENT_SUCCESS, ft.Colors.WHITE),
-                            make_badge("Amber = Modified", ThemeTokens.ACCENT_WARNING, ft.Colors.WHITE),
+                            make_badge("Unified Heatmap", ThemeTokens.solid_primary(), "#FFFFFF"),
+                            make_badge("Rose = Removed", ThemeTokens.solid_danger(), "#FFFFFF"),
+                            make_badge("Emerald = Added", ThemeTokens.solid_success(), "#FFFFFF"),
+                            make_badge("Amber = Modified", ThemeTokens.solid_warning(), "#FFFFFF"),
                             ft.Container(expand=True),
                             ft.Text(
                                 f"{delta_pct:.2f}% delta • {regions} region{'s' if regions != 1 else ''}",
@@ -995,7 +990,7 @@ class DocumentDiffView:
                 [
                     ft.Row(
                         [
-                            make_badge("Version A", ThemeTokens.ACCENT_DANGER, ft.Colors.WHITE),
+                            make_badge("Version A", ThemeTokens.solid_danger(), "#FFFFFF"),
                             ft.Text(
                                 Path(self.file_a).name,
                                 size=11,
@@ -1006,8 +1001,8 @@ class DocumentDiffView:
                             ),
                             make_badge(
                                 "Present" if vis.get("has_page_a") else "Missing Page",
-                                ThemeTokens.bg_hover(is_dark) if vis.get("has_page_a") else ThemeTokens.ACCENT_DANGER,
-                                ThemeTokens.text_secondary(is_dark) if vis.get("has_page_a") else ft.Colors.WHITE,
+                                ThemeTokens.bg_hover(is_dark) if vis.get("has_page_a") else ThemeTokens.solid_danger(),
+                                ThemeTokens.text_secondary(is_dark) if vis.get("has_page_a") else "#FFFFFF",
                             ),
                         ],
                         spacing=6,
@@ -1032,7 +1027,7 @@ class DocumentDiffView:
                 [
                     ft.Row(
                         [
-                            make_badge("Version B", ThemeTokens.ACCENT_SUCCESS, ft.Colors.WHITE),
+                            make_badge("Version B", ThemeTokens.solid_success(), "#FFFFFF"),
                             ft.Text(
                                 Path(self.file_b).name,
                                 size=11,
@@ -1043,8 +1038,8 @@ class DocumentDiffView:
                             ),
                             make_badge(
                                 "Present" if vis.get("has_page_b") else "Missing Page",
-                                ThemeTokens.bg_hover(is_dark) if vis.get("has_page_b") else ThemeTokens.ACCENT_WARNING,
-                                ThemeTokens.text_secondary(is_dark) if vis.get("has_page_b") else ft.Colors.WHITE,
+                                ThemeTokens.bg_hover(is_dark) if vis.get("has_page_b") else ThemeTokens.solid_warning(),
+                                ThemeTokens.text_secondary(is_dark) if vis.get("has_page_b") else "#FFFFFF",
                             ),
                         ],
                         spacing=6,
@@ -1117,28 +1112,28 @@ class DocumentDiffView:
                     "All",
                     on_click=lambda e: self.set_ledger_filter("all"),
                     style=ft.ButtonStyle(
-                        color=ThemeTokens.ACCENT_PRIMARY if self.ledger_filter == "all" else ThemeTokens.text_muted(is_dark)
+                        color=ThemeTokens.primary(is_dark) if self.ledger_filter == "all" else ThemeTokens.text_muted(is_dark)
                     ),
                 ),
                 ft.TextButton(
                     "Added",
                     on_click=lambda e: self.set_ledger_filter("added"),
                     style=ft.ButtonStyle(
-                        color=ThemeTokens.ACCENT_SUCCESS if self.ledger_filter == "added" else ThemeTokens.text_muted(is_dark)
+                        color=ThemeTokens.success(is_dark) if self.ledger_filter == "added" else ThemeTokens.text_muted(is_dark)
                     ),
                 ),
                 ft.TextButton(
                     "Deleted",
                     on_click=lambda e: self.set_ledger_filter("deleted"),
                     style=ft.ButtonStyle(
-                        color=ThemeTokens.ACCENT_DANGER if self.ledger_filter == "deleted" else ThemeTokens.text_muted(is_dark)
+                        color=ThemeTokens.danger(is_dark) if self.ledger_filter == "deleted" else ThemeTokens.text_muted(is_dark)
                     ),
                 ),
                 ft.TextButton(
                     "Modified",
                     on_click=lambda e: self.set_ledger_filter("modified"),
                     style=ft.ButtonStyle(
-                        color=ThemeTokens.ACCENT_WARNING if self.ledger_filter == "modified" else ThemeTokens.text_muted(is_dark)
+                        color=ThemeTokens.warning(is_dark) if self.ledger_filter == "modified" else ThemeTokens.text_muted(is_dark)
                     ),
                 ),
             ],
@@ -1150,13 +1145,13 @@ class DocumentDiffView:
         for ch in filtered:
             is_active = ch.change_id == self.active_change_id
             if ch.change_type == "added":
-                badge_bg = ThemeTokens.ACCENT_SUCCESS
+                badge_bg = ThemeTokens.solid_success()
                 label = "ADDED"
             elif ch.change_type == "deleted":
-                badge_bg = ThemeTokens.ACCENT_DANGER
+                badge_bg = ThemeTokens.solid_danger()
                 label = "DELETED"
             else:
-                badge_bg = ThemeTokens.ACCENT_WARNING
+                badge_bg = ThemeTokens.solid_warning()
                 label = "MODIFIED"
 
             pg_num = (ch.page_b if ch.page_b is not None else (ch.page_a or 0)) + 1
@@ -1175,7 +1170,7 @@ class DocumentDiffView:
                     ft.Text(
                         f"- {ch.text_a}",
                         size=11,
-                        color=ThemeTokens.ACCENT_DANGER,
+                        color=ThemeTokens.danger(is_dark),
                         max_lines=2,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     )
@@ -1185,7 +1180,7 @@ class DocumentDiffView:
                     ft.Text(
                         f"+ {ch.text_b}",
                         size=11,
-                        color=ThemeTokens.ACCENT_SUCCESS,
+                        color=ThemeTokens.success(is_dark),
                         max_lines=2,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     )
@@ -1198,7 +1193,7 @@ class DocumentDiffView:
                     border_radius=ThemeTokens.RADIUS_SM,
                     border=ft.Border.all(
                         1.5 if is_active else 1,
-                        ThemeTokens.ACCENT_PRIMARY if is_active else ThemeTokens.border_muted(is_dark),
+                        ThemeTokens.primary(is_dark) if is_active else ThemeTokens.border_muted(is_dark),
                     ),
                     bgcolor=ThemeTokens.bg_surface(is_dark),
                     on_click=lambda e, item=ch: self.focus_change(item),
@@ -1244,6 +1239,8 @@ class DocumentDiffView:
                             ),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        wrap=True,
+                        run_spacing=6,
                     ),
                     ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                     ft.Container(
@@ -1295,8 +1292,8 @@ class DocumentDiffView:
                         disabled=disabled,
                         on_click=lambda e: self._trigger_export_report(),
                         style=ft.ButtonStyle(
-                            bgcolor=ThemeTokens.ACCENT_PRIMARY,
-                            color=ft.Colors.WHITE,
+                            bgcolor=ThemeTokens.solid_primary(),
+                            color="#FFFFFF",
                             shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                         ),
                     ),
@@ -1318,28 +1315,12 @@ class DocumentDiffView:
 
         return ft.Column(
             [
-                ft.Row(
-                    [
-                        ft.Column(
-                            [
-                                ft.Text(
-                                    "Document Diff & Visual Comparison",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                ft.Text(
-                                    "Compare two PDF revisions side by side with pixel heatmaps, textual change ledger, and PDF diff reports.",
-                                    size=12,
-                                    color=ThemeTokens.text_secondary(is_dark),
-                                ),
-                            ],
-                            spacing=2,
-                            expand=True,
-                        ),
-                        self._header_badge_slot,
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                page_header(
+                    title="Document Diff & Visual Comparison",
+                    subtitle="Compare two PDF revisions side by side with pixel heatmaps, textual change ledger, and PDF diff reports",
+                    icon=ft.Icons.COMPARE,
+                    is_dark=is_dark,
+                    trailing=self._header_badge_slot,
                 ),
                 self._launcher_host,
                 self._toolbar_host,

@@ -30,7 +30,7 @@ from pdf_ops.core.pdf_engine import (
     scan_pdf_patterns,
     verify_zero_leakage,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
@@ -142,6 +142,7 @@ class RedactionSanitizerView:
 
     def _build_controls(self) -> None:
         """Instantiate interactive UI controls."""
+        is_dark = self._is_dark()
         # Pattern preset checkboxes
         self._cat_email = ft.Checkbox(label="Emails", value=True)
         self._cat_phone = ft.Checkbox(label="Phones", value=True)
@@ -198,7 +199,7 @@ class RedactionSanitizerView:
             width=0,
             height=0,
             bgcolor="#44EF4444",
-            border=ft.Border.all(2, ThemeTokens.ACCENT_DANGER),
+            border=ft.Border.all(2, ThemeTokens.danger(is_dark)),
             border_radius=2,
         )
 
@@ -244,12 +245,12 @@ class RedactionSanitizerView:
         page_label = f" • {self.total_pages} Pages" if self.total_pages else ""
         queued_count = self._active_redaction_count()
         badge_text = f"{queued_count} Queued" if queued_count else "Ready"
-        badge_color = ThemeTokens.ACCENT_WARNING if queued_count else ThemeTokens.ACCENT_SUCCESS
+        badge_color = ThemeTokens.warning(is_dark) if queued_count else ThemeTokens.success(is_dark)
 
         self._active_doc_container.content = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.PRIVACY_TIP, size=20, color=ThemeTokens.ACCENT_DANGER),
+                    ft.Icon(ft.Icons.PRIVACY_TIP, size=20, color=ThemeTokens.danger(is_dark)),
                     ft.Column(
                         [
                             ft.Text(name, size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
@@ -480,7 +481,7 @@ class RedactionSanitizerView:
                         width=max((rx1 - rx0) * scale, 4),
                         height=max((ry1 - ry0) * scale, 4),
                         bgcolor="#44F59E0B",
-                        border=ft.Border.all(1.5, ThemeTokens.ACCENT_WARNING),
+                        border=ft.Border.all(1.5, ThemeTokens.warning(is_dark)),
                         border_radius=2,
                         tooltip=f"{match.category_label}: {match.matched_text}",
                     )
@@ -498,7 +499,7 @@ class RedactionSanitizerView:
                     width=max((bx1 - bx0) * scale, 6),
                     height=max((by1 - by0) * scale, 6),
                     bgcolor="#55EF4444",
-                    border=ft.Border.all(2, ThemeTokens.ACCENT_DANGER),
+                    border=ft.Border.all(2, ThemeTokens.danger(is_dark)),
                     border_radius=2,
                     tooltip=box.label,
                 )
@@ -542,7 +543,7 @@ class RedactionSanitizerView:
                     on_click=lambda e: self.change_page(1),
                 ),
                 ft.Container(expand=True),
-                make_badge("Drag to Draw Redaction", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_DANGER),
+                make_badge("Drag to Draw Redaction", ThemeTokens.bg_hover(is_dark), ThemeTokens.danger(is_dark)),
                 ft.OutlinedButton(
                     "Clear Page Boxes",
                     icon=ft.Icons.CLEAR_ALL,
@@ -585,7 +586,7 @@ class RedactionSanitizerView:
                 ft.Container(
                     content=ft.Row(
                         [
-                            make_badge(f"P.{box.page_index + 1}", ThemeTokens.bg_surface(is_dark), ThemeTokens.ACCENT_DANGER),
+                            make_badge(f"P.{box.page_index + 1}", ThemeTokens.bg_surface(is_dark), ThemeTokens.danger(is_dark)),
                             ft.Text(
                                 f"{box.label} ({int(x0)}, {int(y0)}, {int(x1)}, {int(y1)} pt)",
                                 size=11,
@@ -595,7 +596,7 @@ class RedactionSanitizerView:
                             ft.IconButton(
                                 icon=ft.Icons.DELETE_OUTLINE,
                                 icon_size=16,
-                                icon_color=ThemeTokens.ACCENT_DANGER,
+                                icon_color=ThemeTokens.danger(is_dark),
                                 tooltip="Remove Region",
                                 on_click=lambda e, bid=box.id: self.remove_manual_box(bid),
                             ),
@@ -693,7 +694,7 @@ class RedactionSanitizerView:
                 make_badge(
                     f"{selected_count}/{len(self.pattern_matches)} Selected",
                     ThemeTokens.bg_surface(is_dark),
-                    ThemeTokens.ACCENT_WARNING,
+                    ThemeTokens.warning(is_dark),
                 ),
                 ft.Container(expand=True),
                 ft.TextButton("Select All", on_click=lambda e: self._select_all_matches(True)),
@@ -715,12 +716,12 @@ class RedactionSanitizerView:
                             make_badge(
                                 f"P.{match.page_index + 1}",
                                 ThemeTokens.bg_surface(is_dark),
-                                ThemeTokens.ACCENT_PRIMARY,
+                                ThemeTokens.primary(is_dark),
                             ),
                             make_badge(
                                 match.category_label,
                                 ThemeTokens.bg_surface(is_dark),
-                                ThemeTokens.ACCENT_WARNING,
+                                ThemeTokens.warning(is_dark),
                             ),
                             ft.Text(
                                 match.matched_text,
@@ -778,27 +779,27 @@ class RedactionSanitizerView:
                 make_badge(
                     f"{len(info_fields)} Info Fields",
                     ThemeTokens.bg_surface(is_dark),
-                    ThemeTokens.ACCENT_WARNING if info_fields else ThemeTokens.ACCENT_SUCCESS,
+                    ThemeTokens.warning(is_dark) if info_fields else ThemeTokens.success(is_dark),
                 ),
                 make_badge(
                     f"XMP: {xmp_bytes} B" if has_xmp else "XMP: Clean",
                     ThemeTokens.bg_surface(is_dark),
-                    ThemeTokens.ACCENT_WARNING if has_xmp else ThemeTokens.ACCENT_SUCCESS,
+                    ThemeTokens.warning(is_dark) if has_xmp else ThemeTokens.success(is_dark),
                 ),
                 make_badge(
                     f"Thumbnails: {len(thumb_pages)}",
                     ThemeTokens.bg_surface(is_dark),
-                    ThemeTokens.ACCENT_WARNING if thumb_pages else ThemeTokens.ACCENT_SUCCESS,
+                    ThemeTokens.warning(is_dark) if thumb_pages else ThemeTokens.success(is_dark),
                 ),
                 make_badge(
                     f"Color Profiles: {icc_count + (1 if has_oi else 0)}",
                     ThemeTokens.bg_surface(is_dark),
-                    ThemeTokens.ACCENT_WARNING if (icc_count or has_oi) else ThemeTokens.ACCENT_SUCCESS,
+                    ThemeTokens.warning(is_dark) if (icc_count or has_oi) else ThemeTokens.success(is_dark),
                 ),
                 make_badge(
                     f"Embedded Files: {len(emb_files)}",
                     ThemeTokens.bg_surface(is_dark),
-                    ThemeTokens.ACCENT_WARNING if emb_files else ThemeTokens.ACCENT_SUCCESS,
+                    ThemeTokens.warning(is_dark) if emb_files else ThemeTokens.success(is_dark),
                 ),
             ],
             spacing=6,
@@ -811,7 +812,7 @@ class RedactionSanitizerView:
                 ft.Text(
                     "No hidden tracking metadata detected in this document.",
                     size=11,
-                    color=ThemeTokens.ACCENT_SUCCESS,
+                    color=ThemeTokens.success(is_dark),
                 )
             )
         else:
@@ -839,14 +840,14 @@ class RedactionSanitizerView:
         rows = [
             ft.Row(
                 [
-                    ft.Icon(ft.Icons.CLEANING_SERVICES, size=16, color=ThemeTokens.ACCENT_SUCCESS),
+                    ft.Icon(ft.Icons.CLEANING_SERVICES, size=16, color=ThemeTokens.success(is_dark)),
                     ft.Text(
                         "Metadata Sanitization Report",
                         size=12,
                         weight=ft.FontWeight.W_600,
                         color=ThemeTokens.text_primary(is_dark),
                     ),
-                    make_badge(f"{len(deleted)} Purged", ThemeTokens.bg_surface(is_dark), ThemeTokens.ACCENT_SUCCESS),
+                    make_badge(f"{len(deleted)} Purged", ThemeTokens.bg_surface(is_dark), ThemeTokens.success(is_dark)),
                 ],
                 spacing=8,
             )
@@ -855,14 +856,27 @@ class RedactionSanitizerView:
         if deleted:
             for item in deleted:
                 rows.append(
-                    ft.Text(f"✓ Deleted {item}", size=11, color=ThemeTokens.text_secondary(is_dark))
+                    ft.Row(
+                        [
+                            ft.Icon(ft.Icons.CHECK, size=14, color=ThemeTokens.success(is_dark)),
+                            ft.Text(f"Deleted {item}", size=11, color=ThemeTokens.text_secondary(is_dark), expand=True),
+                        ],
+                        spacing=6,
+                    )
                 )
         else:
             rows.append(
-                ft.Text(
-                    "✓ Document already had zero metadata fields; XMP & hidden streams scrubbed cleanly.",
-                    size=11,
-                    color=ThemeTokens.text_secondary(is_dark),
+                ft.Row(
+                    [
+                        ft.Icon(ft.Icons.CHECK, size=14, color=ThemeTokens.success(is_dark)),
+                        ft.Text(
+                            "Document already had zero metadata fields; XMP & hidden streams scrubbed cleanly.",
+                            size=11,
+                            color=ThemeTokens.text_secondary(is_dark),
+                            expand=True,
+                        ),
+                    ],
+                    spacing=6,
                 )
             )
 
@@ -871,7 +885,7 @@ class RedactionSanitizerView:
             padding=12,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_surface(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark)),
         )
         self._sanitization_report_container.visible = True
 
@@ -886,7 +900,7 @@ class RedactionSanitizerView:
         verified = bool(report.get("verified", False))
         checked = int(report.get("checked_count", 0))
         leaked = report.get("leaked_strings", [])
-        accent = ThemeTokens.ACCENT_SUCCESS if verified else ThemeTokens.ACCENT_DANGER
+        accent = ThemeTokens.success(is_dark) if verified else ThemeTokens.danger(is_dark)
 
         title = (
             f"Zero Leakage Verified ({checked} string pattern(s) checked)"
@@ -1078,7 +1092,7 @@ class RedactionSanitizerView:
 
     def _show_feedback(self, message: str, status_type: str = "info") -> None:
         is_dark = self._is_dark()
-        color = ThemeTokens.ACCENT_PRIMARY if status_type == "info" else ThemeTokens.ACCENT_DANGER
+        color = ThemeTokens.primary(is_dark) if status_type == "info" else ThemeTokens.danger(is_dark)
         self._feedback_container.content = ft.Container(
             content=ft.Row(
                 [
@@ -1100,7 +1114,7 @@ class RedactionSanitizerView:
         self._feedback_container.content = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.ACCENT_SUCCESS),
+                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.success(is_dark)),
                     ft.Column(
                         [
                             ft.Text(title, size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
@@ -1120,7 +1134,7 @@ class RedactionSanitizerView:
             padding=12,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_card(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark)),
         )
         self._feedback_container.visible = True
         self._safe_page_update()
@@ -1134,33 +1148,14 @@ class RedactionSanitizerView:
         self._custom_regex_field.border_color = ThemeTokens.border_muted(is_dark)
         self._custom_regex_field.color = ThemeTokens.text_primary(is_dark)
 
-        header = ft.Row(
-            [
-                ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(
-                                    "🛡️ Permanent Redaction & Metadata Sanitizer",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                make_badge("Phase 6", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_DANGER),
-                                make_badge("Zero Leakage", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_SUCCESS),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(
-                            "Permanently scrub sensitive text, graphics & tracking metadata from PDF streams",
-                            size=12,
-                            color=ThemeTokens.text_secondary(is_dark),
-                        ),
-                    ],
-                    spacing=2,
-                ),
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        header = page_header(
+            title="Redact & Sanitize",
+            subtitle="Permanently scrub sensitive text, graphics, and tracking metadata from PDF streams",
+            icon=ft.Icons.PRIVACY_TIP,
+            is_dark=is_dark,
+            badge_text="Zero Leakage",
+            badge_bg=ThemeTokens.success_bg(is_dark),
+            badge_fg=ThemeTokens.success(is_dark),
         )
 
         # Card 1: Pattern Auto-Redaction Detector
@@ -1169,7 +1164,7 @@ class RedactionSanitizerView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.FIND_IN_PAGE, size=18, color=ThemeTokens.ACCENT_WARNING),
+                            ft.Icon(ft.Icons.FIND_IN_PAGE, size=18, color=ThemeTokens.warning(is_dark)),
                             ft.Text(
                                 "Pattern Auto-Redaction Scanner",
                                 size=13,
@@ -1214,7 +1209,7 @@ class RedactionSanitizerView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.DRAW, size=18, color=ThemeTokens.ACCENT_DANGER),
+                            ft.Icon(ft.Icons.DRAW, size=18, color=ThemeTokens.danger(is_dark)),
                             ft.Text(
                                 "Manual Bounding-Box Redaction",
                                 size=13,
@@ -1241,7 +1236,7 @@ class RedactionSanitizerView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.CLEANING_SERVICES, size=18, color=ThemeTokens.ACCENT_SUCCESS),
+                            ft.Icon(ft.Icons.CLEANING_SERVICES, size=18, color=ThemeTokens.success(is_dark)),
                             ft.Text(
                                 "Metadata Sanitizer & Export",
                                 size=13,
@@ -1269,8 +1264,8 @@ class RedactionSanitizerView:
                                 icon=ft.Icons.SHIELD,
                                 on_click=self._on_apply_redactions_clicked,
                                 style=ft.ButtonStyle(
-                                    bgcolor=ThemeTokens.ACCENT_DANGER,
-                                    color=ft.Colors.WHITE,
+                                    bgcolor=ThemeTokens.solid_danger(),
+                                    color="#FFFFFF",
                                     shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                                 ),
                             ),
@@ -1297,7 +1292,6 @@ class RedactionSanitizerView:
         return ft.Column(
             [
                 header,
-                ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                 self._active_doc_container,
                 self._feedback_container,
                 pattern_card,

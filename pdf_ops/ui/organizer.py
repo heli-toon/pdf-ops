@@ -29,7 +29,7 @@ from pdf_ops.core.pdf_engine import (
     render_page_thumbnail,
     save_organized_pdf,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_only, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
@@ -404,22 +404,13 @@ class PageOrganizerView:
 
                 def on_done():
                     self.refresh()
-                    # Show actionable snackbar with open folder
-                    snack = ft.SnackBar(
-                        content=ft.Row(
-                            [
-                                ft.Icon(ft.Icons.CHECK_CIRCLE, color=ThemeTokens.ACCENT_SUCCESS, size=18),
-                                ft.Text(f"Saved: {out_name}", size=12, color=ft.Colors.WHITE, expand=True),
-                                ft.TextButton("Open Folder", on_click=lambda _: open_folder(self.output_dir)),
-                            ],
-                            spacing=8,
-                        ),
-                        bgcolor="#1E293B",
-                        duration=6000,
+                    show_snackbar(
+                        self.page,
+                        f"Saved: {out_name}",
+                        "success",
+                        action="Open Folder",
+                        on_action=lambda _: open_folder(self.output_dir),
                     )
-                    self.page.overlay.append(snack)
-                    snack.open = True
-                    self.page.update()
                     self._reset_prog()
 
                 if hasattr(self.page, "run_task"):
@@ -451,21 +442,13 @@ class PageOrganizerView:
                 self._update_prog(1.0, "Extraction complete!")
 
                 def on_done():
-                    snack = ft.SnackBar(
-                        content=ft.Row(
-                            [
-                                ft.Icon(ft.Icons.CHECK_CIRCLE, color=ThemeTokens.ACCENT_SUCCESS, size=18),
-                                ft.Text(f"Extracted {len(self.selected_ids)} pages to {out_name}", size=12, color=ft.Colors.WHITE, expand=True),
-                                ft.TextButton("Open Folder", on_click=lambda _: open_folder(self.output_dir)),
-                            ],
-                            spacing=8,
-                        ),
-                        bgcolor="#1E293B",
-                        duration=6000,
+                    show_snackbar(
+                        self.page,
+                        f"Extracted {len(self.selected_ids)} pages to {out_name}",
+                        "success",
+                        action="Open Folder",
+                        on_action=lambda _: open_folder(self.output_dir),
                     )
-                    self.page.overlay.append(snack)
-                    snack.open = True
-                    self.page.update()
                     self._reset_prog()
 
                 if hasattr(self.page, "run_task"):
@@ -504,9 +487,9 @@ class PageOrganizerView:
         is_selected = desc.id in self.selected_ids
         is_foreign = bool(self.current_file and desc.source_path != str(Path(self.current_file).resolve()))
 
-        border_col = ThemeTokens.ACCENT_PRIMARY if is_selected else ThemeTokens.border_muted(is_dark)
+        border_col = ThemeTokens.primary(is_dark) if is_selected else ThemeTokens.border_muted(is_dark)
         border_width = 2 if is_selected else 1
-        card_bg = ThemeTokens.ACCENT_PRIMARY_BG_DARK if (is_selected and is_dark) else ThemeTokens.bg_card(is_dark)
+        card_bg = ThemeTokens.primary_bg(is_dark) if is_selected else ThemeTokens.bg_card(is_dark)
 
         # In-memory thumbnail image
         img_bytes = self._get_thumbnail_bytes(desc)
@@ -528,7 +511,7 @@ class PageOrganizerView:
                         ft.Icon(
                             ft.Icons.CHECK_BOX if is_selected else ft.Icons.CHECK_BOX_OUTLINE_BLANK,
                             size=16,
-                            color=ThemeTokens.ACCENT_PRIMARY if is_selected else ThemeTokens.text_muted(is_dark),
+                            color=ThemeTokens.primary(is_dark) if is_selected else ThemeTokens.text_muted(is_dark),
                         ),
                         make_badge(f"#{pos}", ThemeTokens.bg_surface(is_dark), ThemeTokens.text_primary(is_dark)),
                     ],
@@ -541,13 +524,23 @@ class PageOrganizerView:
 
         if desc.rotation % 360 != 0:
             header_items.append(
-                make_badge(f"⟳ {desc.rotation}°", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_CYAN)
+                make_badge(
+                    f"{desc.rotation}°",
+                    ThemeTokens.cyan_bg(is_dark),
+                    ThemeTokens.cyan(is_dark),
+                    icon=ft.Icons.ROTATE_RIGHT,
+                )
             )
 
         if is_foreign:
             short_name = os.path.basename(desc.source_path)
             header_items.append(
-                make_badge(f"📎 {short_name[:8]}…", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_WARNING)
+                make_badge(
+                    f"{short_name[:8]}...",
+                    ThemeTokens.warning_bg(is_dark),
+                    ThemeTokens.warning(is_dark),
+                    icon=ft.Icons.ATTACH_FILE,
+                )
             )
 
         # Card Footer Action Buttons
@@ -581,7 +574,7 @@ class PageOrganizerView:
                 ft.IconButton(
                     ft.Icons.DELETE_OUTLINE,
                     icon_size=14,
-                    icon_color=ThemeTokens.ACCENT_DANGER,
+                    icon_color=ThemeTokens.danger(is_dark),
                     tooltip="Delete Page",
                     on_click=lambda _: self.delete_page(desc.id),
                 ),
@@ -623,17 +616,17 @@ class PageOrganizerView:
         drag_feedback = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.DRAG_INDICATOR, size=16, color=ThemeTokens.ACCENT_PRIMARY),
-                    ft.Text(f"Page #{pos}", size=11, weight=ft.FontWeight.W_700, color=ft.Colors.WHITE),
+                    ft.Icon(ft.Icons.DRAG_INDICATOR, size=16, color=ThemeTokens.primary(is_dark)),
+                    ft.Text(f"Page #{pos}", size=11, weight=ft.FontWeight.W_700, color=ThemeTokens.text_primary(is_dark)),
                 ],
                 spacing=6,
                 tight=True,
             ),
             padding=padding_symmetric(horizontal=12, vertical=6),
-            bgcolor=ThemeTokens.DARK_BG_CARD,
+            bgcolor=ThemeTokens.bg_surface(is_dark),
             border_radius=ThemeTokens.RADIUS_SM,
-            border=ft.Border.all(1, ThemeTokens.ACCENT_PRIMARY),
-            shadow=ft.BoxShadow(spread_radius=1, blur_radius=8, color="#80000000"),
+            border=ft.Border.all(1, ThemeTokens.primary(is_dark)),
+            shadow=ft.BoxShadow(spread_radius=1, blur_radius=8, color="#60000000"),
         )
 
         # Draggable placeholder
@@ -641,7 +634,7 @@ class PageOrganizerView:
             width=165,
             height=200,
             border_radius=ThemeTokens.RADIUS_SM,
-            border=ft.Border.all(1, ThemeTokens.ACCENT_PRIMARY),
+            border=ft.Border.all(1, ThemeTokens.primary(is_dark)),
             bgcolor=ThemeTokens.bg_hover(is_dark),
             opacity=0.4,
         )
@@ -682,77 +675,69 @@ class PageOrganizerView:
         selected_count = len(self.selected_ids)
 
         status_badges = [
-            make_badge(f"{total_pages} Pages", ThemeTokens.bg_surface(is_dark), ThemeTokens.ACCENT_PRIMARY),
+            make_badge(f"{total_pages} Pages", ThemeTokens.bg_surface(is_dark), ThemeTokens.primary(is_dark)),
         ]
         if self.is_modified:
             status_badges.append(
-                make_badge("Modified", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_WARNING)
+                make_badge("Modified", ThemeTokens.warning_bg(is_dark), ThemeTokens.warning(is_dark))
             )
         if selected_count > 0:
             status_badges.append(
-                make_badge(f"{selected_count} Selected", ThemeTokens.ACCENT_PRIMARY_BG_DARK if is_dark else ThemeTokens.ACCENT_PRIMARY_BG_LIGHT, ThemeTokens.ACCENT_PRIMARY)
+                make_badge(f"{selected_count} Selected", ThemeTokens.primary_bg(is_dark), ThemeTokens.primary(is_dark))
             )
 
-        return ft.Row(
+        actions_row = ft.Row(
             [
-                ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(
-                                    "📑 Visual Page Organizer",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                *status_badges,
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(
-                            "Drag cards to reorder, multi-select to batch rotate, delete, duplicate, or extract",
-                            size=12,
-                            color=ThemeTokens.text_secondary(is_dark),
-                        ),
-                    ],
-                    spacing=2,
-                    expand=True,
+                *status_badges,
+                ft.IconButton(
+                    ft.Icons.UNDO,
+                    tooltip="Undo last action",
+                    disabled=not bool(self.undo_stack),
+                    on_click=self.undo,
                 ),
-                ft.Row(
-                    [
-                        ft.IconButton(
-                            ft.Icons.UNDO,
-                            tooltip="Undo last action",
-                            disabled=not bool(self.undo_stack),
-                            on_click=self.undo,
-                        ),
-                        ft.OutlinedButton(
-                            "Insert PDF...",
-                            icon=ft.Icons.POST_ADD,
-                            tooltip="Insert pages from another PDF",
-                            on_click=self.trigger_insert_pdf,
-                            disabled=not bool(self.current_file),
-                        ),
-                        ft.OutlinedButton(
-                            "Reset",
-                            icon=ft.Icons.RESTORE,
-                            tooltip="Restore original document sequence",
-                            on_click=self.reset,
-                            disabled=not self.is_modified,
-                        ),
-                        ft.FilledButton(
-                            "Save Reorganized PDF",
-                            icon=ft.Icons.SAVE_ALT,
-                            tooltip="Export rearranged bit-perfect PDF",
-                            on_click=self.save_reorganized_document,
-                            disabled=not bool(self.pages),
-                            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM)),
-                        ),
-                    ],
-                    spacing=8,
+                ft.OutlinedButton(
+                    "Insert PDF...",
+                    icon=ft.Icons.POST_ADD,
+                    tooltip="Insert pages from another PDF",
+                    on_click=self.trigger_insert_pdf,
+                    disabled=not bool(self.current_file),
+                ),
+                ft.OutlinedButton(
+                    "Reset",
+                    icon=ft.Icons.RESTORE,
+                    tooltip="Restore original document sequence",
+                    on_click=self.reset,
+                    disabled=not self.is_modified,
+                ),
+                ft.FilledButton(
+                    "Save Reorganized PDF",
+                    icon=ft.Icons.SAVE_ALT,
+                    tooltip="Export rearranged bit-perfect PDF",
+                    on_click=self.save_reorganized_document,
+                    disabled=not bool(self.pages),
+                    style=ft.ButtonStyle(
+                        bgcolor=ThemeTokens.solid_primary(),
+                        color="#FFFFFF",
+                        shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
+                    ),
                 ),
             ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            spacing=8,
+            wrap=True,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+
+        return ft.Column(
+            [
+                page_header(
+                    title="Page Manager",
+                    subtitle="Drag cards to reorder, multi-select to batch rotate, delete, duplicate, or extract",
+                    icon=ft.Icons.GRID_VIEW,
+                    is_dark=is_dark,
+                ),
+                actions_row,
+            ],
+            spacing=8,
         )
 
     def _build_selection_action_bar(self, is_dark: bool) -> ft.Control:
@@ -764,7 +749,7 @@ class PageOrganizerView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.CHECKLIST, size=18, color=ThemeTokens.ACCENT_PRIMARY),
+                            ft.Icon(ft.Icons.CHECKLIST, size=18, color=ThemeTokens.primary(is_dark)),
                             ft.Text(
                                 f"{selected_count} page{'s' if selected_count != 1 else ''} selected",
                                 size=12,
@@ -777,7 +762,8 @@ class PageOrganizerView:
                             ft.TextButton("Even", on_click=self.select_even),
                             ft.TextButton("Odd", on_click=self.select_odd),
                         ],
-                        spacing=8,
+                        spacing=6,
+                        wrap=True,
                     ),
                     ft.Row(
                         [
@@ -810,13 +796,20 @@ class PageOrganizerView:
                                 icon=ft.Icons.FILE_DOWNLOAD,
                                 on_click=self.extract_selected_document,
                                 disabled=(selected_count == 0),
-                                style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM)),
+                                style=ft.ButtonStyle(
+                                    bgcolor=ThemeTokens.solid_primary(),
+                                    color="#FFFFFF",
+                                    shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
+                                ),
                             ),
                         ],
                         spacing=6,
+                        wrap=True,
                     ),
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                wrap=True,
+                run_spacing=8,
             ),
             padding=padding_symmetric(horizontal=12, vertical=8),
             border_radius=ThemeTokens.RADIUS_SM,

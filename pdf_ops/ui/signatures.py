@@ -51,7 +51,7 @@ from pdf_ops.core.pdf_engine import (
     render_typed_signature_png,
     save_signature_to_vault,
 )
-from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric
+from pdf_ops.core.theme import ThemeTokens, make_badge, padding_symmetric, page_header
 from pdf_ops.core.utils import (
     generate_output_filename,
     open_folder,
@@ -433,12 +433,12 @@ class SignatureStampView:
         page_label = f" • {self.total_pages} Pages" if self.total_pages else ""
         count = len(self.placements)
         badge_text = f"{count} Placed" if count else "Ready"
-        badge_color = ThemeTokens.ACCENT_PRIMARY if count else ThemeTokens.ACCENT_SUCCESS
+        badge_color = ThemeTokens.primary(is_dark) if count else ThemeTokens.success(is_dark)
 
         self._active_doc_container.content = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.DRAW, size=20, color=ThemeTokens.ACCENT_PRIMARY),
+                    ft.Icon(ft.Icons.DRAW, size=20, color=ThemeTokens.primary(is_dark)),
                     ft.Column(
                         [
                             ft.Text(name, size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
@@ -483,8 +483,8 @@ class SignatureStampView:
         tab_controls: list[ft.Control] = []
         for tid, label, icon in tabs:
             active = self.studio_tab == tid
-            bg = ThemeTokens.ACCENT_PRIMARY if active else ThemeTokens.bg_surface(is_dark)
-            fg = ft.Colors.WHITE if active else ThemeTokens.text_primary(is_dark)
+            bg = ThemeTokens.solid_primary() if active else ThemeTokens.bg_surface(is_dark)
+            fg = "#FFFFFF" if active else ThemeTokens.text_primary(is_dark)
             tab_controls.append(
                 ft.Container(
                     content=ft.Row(
@@ -495,7 +495,7 @@ class SignatureStampView:
                     padding=padding_symmetric(horizontal=12, vertical=8),
                     border_radius=ThemeTokens.RADIUS_SM,
                     bgcolor=bg,
-                    border=ft.Border.all(1, ThemeTokens.ACCENT_PRIMARY if active else ThemeTokens.border_muted(is_dark)),
+                    border=ft.Border.all(1, ThemeTokens.solid_primary() if active else ThemeTokens.border_muted(is_dark)),
                     on_click=lambda e, target=tid: self.switch_studio_tab(target),
                 )
             )
@@ -682,7 +682,7 @@ class SignatureStampView:
                     spacing=12,
                     wrap=True,
                 ),
-                pad_surface,
+                ft.Row([pad_surface], scroll=ft.ScrollMode.AUTO),
                 ft.Row(
                     [
                         ft.FilledButton(
@@ -741,7 +741,7 @@ class SignatureStampView:
                 )
             except Exception as err:
                 self._typed_preview_bytes = None
-                self._typed_preview_holder.content = ft.Text(f"Preview error: {err}", size=11, color=ThemeTokens.ACCENT_DANGER)
+                self._typed_preview_holder.content = ft.Text(f"Preview error: {err}", size=11, color=ThemeTokens.danger(False))
 
         if update_ui:
             self._safe_page_update()
@@ -787,7 +787,6 @@ class SignatureStampView:
                 ft.Container(
                     content=self._typed_preview_holder,
                     height=105,
-                    width=500,
                     alignment=ft.Alignment.CENTER,
                     bgcolor="#FFFFFF",
                     border_radius=ThemeTokens.RADIUS_SM,
@@ -866,7 +865,7 @@ class SignatureStampView:
             )
         except Exception as err:
             self._uploaded_clean_bytes = None
-            self._upload_preview_holder.content = ft.Text(f"Error: {err}", size=11, color=ThemeTokens.ACCENT_DANGER)
+            self._upload_preview_holder.content = ft.Text(f"Error: {err}", size=11, color=ThemeTokens.danger(self._is_dark()))
         self._safe_page_update()
 
     def activate_uploaded_signature(self) -> None:
@@ -927,7 +926,6 @@ class SignatureStampView:
                 ft.Container(
                     content=self._upload_preview_holder,
                     height=110,
-                    width=500,
                     alignment=ft.Alignment.CENTER,
                     bgcolor=ThemeTokens.bg_surface(is_dark),
                     border_radius=ThemeTokens.RADIUS_SM,
@@ -998,7 +996,7 @@ class SignatureStampView:
                 )
             except Exception as err:
                 self._stamp_preview_bytes = None
-                self._stamp_preview_holder.content = ft.Text(f"Preview error: {err}", size=11, color=ThemeTokens.ACCENT_DANGER)
+                self._stamp_preview_holder.content = ft.Text(f"Preview error: {err}", size=11, color=ThemeTokens.danger(False))
 
         if update_ui:
             self._safe_page_update()
@@ -1058,7 +1056,6 @@ class SignatureStampView:
                 ft.Container(
                     content=self._stamp_preview_holder,
                     height=130,
-                    width=500,
                     alignment=ft.Alignment.CENTER,
                     bgcolor="#FFFFFF",
                     border_radius=ThemeTokens.RADIUS_SM,
@@ -1160,7 +1157,7 @@ class SignatureStampView:
                                     ft.Row(
                                         [
                                             ft.Text(entry["name"], size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
-                                            make_badge(entry.get("kind", "saved").upper(), ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
+                                            make_badge(entry.get("kind", "saved").upper(), ThemeTokens.bg_hover(is_dark), ThemeTokens.primary(is_dark)),
                                         ],
                                         spacing=6,
                                     ),
@@ -1181,7 +1178,7 @@ class SignatureStampView:
                             ft.IconButton(
                                 icon=ft.Icons.DELETE_OUTLINE,
                                 icon_size=18,
-                                icon_color=ThemeTokens.ACCENT_DANGER,
+                                icon_color=ThemeTokens.danger(is_dark),
                                 tooltip="Delete from Vault",
                                 on_click=lambda e, sid=entry["id"]: self.delete_from_vault(sid),
                             ),
@@ -1232,7 +1229,7 @@ class SignatureStampView:
             self._active_asset_bar.content = ft.Container(
                 content=ft.Row(
                     [
-                        ft.Icon(ft.Icons.TOUCH_APP_OUTLINED, size=18, color=ThemeTokens.ACCENT_WARNING),
+                        ft.Icon(ft.Icons.TOUCH_APP_OUTLINED, size=18, color=ThemeTokens.warning(is_dark)),
                         ft.Text(
                             "No active signature or stamp selected yet — create or pick one in the Studio above, then click the page to place.",
                             size=11,
@@ -1253,7 +1250,7 @@ class SignatureStampView:
             make_badge(
                 f"Initials: {self.initials_asset['label']}",
                 ThemeTokens.bg_hover(is_dark),
-                ThemeTokens.ACCENT_CYAN,
+                ThemeTokens.cyan(is_dark),
             )
             if self.initials_asset
             else ft.Container()
@@ -1278,7 +1275,7 @@ class SignatureStampView:
                                         weight=ft.FontWeight.W_600,
                                         color=ThemeTokens.text_primary(is_dark),
                                     ),
-                                    make_badge("Click Page to Place", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
+                                    make_badge("Click Page to Place", ThemeTokens.bg_hover(is_dark), ThemeTokens.primary(is_dark)),
                                     initials_badge,
                                 ],
                                 spacing=6,
@@ -1299,7 +1296,7 @@ class SignatureStampView:
             padding=10,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_surface(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_PRIMARY),
+            border=ft.Border.all(1, ThemeTokens.primary(is_dark)),
         )
 
     def place_active_asset_at(
@@ -1494,7 +1491,7 @@ class SignatureStampView:
             ow = max(20.0, item.nw * cw)
             oh = max(14.0, item.nh * ch)
 
-            border_color = ThemeTokens.ACCENT_PRIMARY if is_sel else "#64748B"
+            border_color = ThemeTokens.primary(is_dark) if is_sel else "#64748B"
             overlay_body = ft.GestureDetector(
                 content=ft.Container(
                     content=ft.Image(
@@ -1524,7 +1521,7 @@ class SignatureStampView:
                     content=ft.Container(
                         width=14,
                         height=14,
-                        bgcolor=ThemeTokens.ACCENT_PRIMARY,
+                        bgcolor=ThemeTokens.solid_primary(),
                         border=ft.Border.all(1.5, ft.Colors.WHITE),
                         border_radius=3,
                         tooltip="Drag to resize",
@@ -1682,7 +1679,7 @@ class SignatureStampView:
         self._placement_inspector_container.content = ft.Container(
             content=ft.Row(
                 [
-                    make_badge(f"Selected: P.{selected.page_index + 1} • {selected.label}", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
+                    make_badge(f"Selected: P.{selected.page_index + 1} • {selected.label}", ThemeTokens.bg_hover(is_dark), ThemeTokens.primary(is_dark)),
                     ft.Column(
                         [
                             ft.Text("Width (%)", size=10, color=ThemeTokens.text_secondary(is_dark)),
@@ -1723,7 +1720,7 @@ class SignatureStampView:
             padding=10,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_surface(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_PRIMARY),
+            border=ft.Border.all(1, ThemeTokens.primary(is_dark)),
         )
 
     def _refresh_placements_list(self) -> None:
@@ -1742,7 +1739,7 @@ class SignatureStampView:
                 ft.Container(
                     content=ft.Row(
                         [
-                            make_badge(f"P.{item.page_index + 1}", ThemeTokens.bg_surface(is_dark), ThemeTokens.ACCENT_PRIMARY),
+                            make_badge(f"P.{item.page_index + 1}", ThemeTokens.bg_surface(is_dark), ThemeTokens.primary(is_dark)),
                             ft.Text(
                                 f"{item.label} ({int(item.nx * 100)}%, {int(item.ny * 100)}% • {int(item.nw * 100)}% w)",
                                 size=11,
@@ -1752,7 +1749,7 @@ class SignatureStampView:
                             ft.IconButton(
                                 icon=ft.Icons.DELETE_OUTLINE,
                                 icon_size=16,
-                                icon_color=ThemeTokens.ACCENT_DANGER,
+                                icon_color=ThemeTokens.danger(is_dark),
                                 tooltip="Remove Overlay",
                                 on_click=lambda e, pid=item.id: self.remove_placement(pid),
                             ),
@@ -1831,14 +1828,14 @@ class SignatureStampView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.VERIFIED, size=18, color=ThemeTokens.ACCENT_SUCCESS),
+                            ft.Icon(ft.Icons.VERIFIED, size=18, color=ThemeTokens.success(is_dark)),
                             ft.Text(
                                 "Local Integrity Digest (SHA-256)",
                                 size=12,
                                 weight=ft.FontWeight.W_600,
                                 color=ThemeTokens.text_primary(is_dark),
                             ),
-                            make_badge(f"{rep['placements_applied']} Baked", ThemeTokens.bg_surface(is_dark), ThemeTokens.ACCENT_SUCCESS),
+                            make_badge(f"{rep['placements_applied']} Baked", ThemeTokens.bg_surface(is_dark), ThemeTokens.success(is_dark)),
                         ],
                         spacing=8,
                     ),
@@ -1850,7 +1847,7 @@ class SignatureStampView:
             padding=10,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_surface(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark)),
         )
 
     # -------------------------------------------------------------------------
@@ -1859,7 +1856,7 @@ class SignatureStampView:
 
     def _show_feedback(self, message: str, status_type: str = "info") -> None:
         is_dark = self._is_dark()
-        color = ThemeTokens.ACCENT_PRIMARY if status_type == "info" else ThemeTokens.ACCENT_DANGER
+        color = ThemeTokens.primary(is_dark) if status_type == "info" else ThemeTokens.danger(is_dark)
         self._feedback_container.content = ft.Container(
             content=ft.Row(
                 [
@@ -1881,7 +1878,7 @@ class SignatureStampView:
         self._feedback_container.content = ft.Container(
             content=ft.Row(
                 [
-                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.ACCENT_SUCCESS),
+                    ft.Icon(ft.Icons.CHECK_CIRCLE, size=20, color=ThemeTokens.success(is_dark)),
                     ft.Column(
                         [
                             ft.Text(title, size=12, weight=ft.FontWeight.W_600, color=ThemeTokens.text_primary(is_dark)),
@@ -1901,7 +1898,7 @@ class SignatureStampView:
             padding=12,
             border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_card(is_dark),
-            border=ft.Border.all(1, ThemeTokens.ACCENT_SUCCESS),
+            border=ft.Border.all(1, ThemeTokens.success(is_dark)),
         )
         self._feedback_container.visible = True
         self._safe_page_update()
@@ -1923,33 +1920,14 @@ class SignatureStampView:
             tf.border_color = ThemeTokens.border_muted(is_dark)
             tf.color = ThemeTokens.text_primary(is_dark)
 
-        header = ft.Row(
-            [
-                ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(
-                                    "✍️ Digital Signatures & Stamp Studio",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                make_badge("Phase 7", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
-                                make_badge("Local Vault", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_SUCCESS),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(
-                            "Draw, type, or upload signatures, generate dynamic rubber stamps, and sign multi-page PDFs locally",
-                            size=12,
-                            color=ThemeTokens.text_secondary(is_dark),
-                        ),
-                    ],
-                    spacing=2,
-                ),
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        header = page_header(
+            title="Sign & Stamp Studio",
+            subtitle="Draw, type, or upload signatures, generate rubber stamps, and sign multi-page PDFs locally",
+            icon=ft.Icons.DRAW,
+            is_dark=is_dark,
+            badge_text="Local Vault",
+            badge_bg=ThemeTokens.success_bg(is_dark),
+            badge_fg=ThemeTokens.success(is_dark),
         )
 
         # Card 1: Signature & Stamp Creation Studio
@@ -1958,7 +1936,7 @@ class SignatureStampView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.DESIGN_SERVICES, size=18, color=ThemeTokens.ACCENT_PRIMARY),
+                            ft.Icon(ft.Icons.DESIGN_SERVICES, size=18, color=ThemeTokens.primary(is_dark)),
                             ft.Text(
                                 "Signature & Stamp Creator",
                                 size=13,
@@ -1986,7 +1964,7 @@ class SignatureStampView:
                 [
                     ft.Row(
                         [
-                            ft.Icon(ft.Icons.TOUCH_APP, size=18, color=ThemeTokens.ACCENT_CYAN),
+                            ft.Icon(ft.Icons.TOUCH_APP, size=18, color=ThemeTokens.cyan(is_dark)),
                             ft.Text(
                                 "Interactive Placement Canvas & Multi-Page Signing",
                                 size=13,
@@ -2053,8 +2031,8 @@ class SignatureStampView:
                                 icon=ft.Icons.VERIFIED,
                                 on_click=self.apply_and_save_signed_pdf,
                                 style=ft.ButtonStyle(
-                                    bgcolor=ThemeTokens.ACCENT_PRIMARY,
-                                    color=ft.Colors.WHITE,
+                                    bgcolor=ThemeTokens.solid_primary(),
+                                    color="#FFFFFF",
                                     shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
                                 ),
                             ),
@@ -2074,7 +2052,6 @@ class SignatureStampView:
         return ft.Column(
             [
                 header,
-                ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
                 self._active_doc_container,
                 self._feedback_container,
                 studio_card,
