@@ -1,22 +1,37 @@
 """Quick Actions Dashboard for PDF-Ops.
 
-Operate Mode: 1-click workflows for high-frequency operations:
-Convert to Word, Compress, Fast Encrypt, and Export Images.
+Modern Slate Utility: High-frequency 1-click presets plus a full studio tool
+launcher directory (Stirling-PDF / iLovePDF ergonomics).
 """
 
 from collections.abc import Callable
 import os
-from pathlib import Path
+import time
 import flet as ft
 
 from pdf_ops.core.app_state import AppState
-from pdf_ops.core.pdf_engine import compress_pdf, export_pdf_images, inspect_pdf
-from pdf_ops.core.theme import ThemeTokens, make_badge
-from pdf_ops.core.utils import generate_output_filename, open_folder, run_background, show_snackbar, update_progress, reset_progress
+from pdf_ops.core.pdf_engine import compress_pdf, encrypt_pdf, export_pdf_images
+from pdf_ops.core.theme import (
+    ThemeTokens,
+    make_badge,
+    outlined_button,
+    padding_symmetric,
+    page_header,
+    primary_button,
+    section_card,
+)
+from pdf_ops.core.utils import (
+    generate_output_filename,
+    open_folder,
+    reset_progress,
+    run_background,
+    show_snackbar,
+    update_progress,
+)
 
 
 class QuickActionsView:
-    """High-density 1-click action dashboard."""
+    """Approachable 1-click preset workspace and full tool launcher."""
 
     def __init__(
         self,
@@ -45,131 +60,120 @@ class QuickActionsView:
         cards = [
             (
                 "Convert to Word",
-                "Extract structured text, tables, and images into editable .docx format",
+                "Extract structured text, tables, and layout into an editable .docx file",
                 ft.Icons.DESCRIPTION_OUTLINED,
-                ThemeTokens.ACCENT_PRIMARY,
+                ThemeTokens.primary(is_dark),
+                ThemeTokens.primary_bg(is_dark),
                 self._quick_pdf_to_word,
-                "Convert Now",
+                "Convert to Word",
             ),
             (
                 "Compress & Optimize",
-                "Reduce file size with stream deflation and image downsampling",
+                "Shrink file size locally via stream deflation and image optimization",
                 ft.Icons.COMPRESS,
-                ThemeTokens.ACCENT_SUCCESS,
+                ThemeTokens.success(is_dark),
+                ThemeTokens.success_bg(is_dark),
                 self._quick_compress,
-                "Compress Now",
+                "Compress PDF",
             ),
             (
                 "AES-256 Protect",
-                "Apply enterprise-grade encryption with custom viewing password",
+                "Lock confidential documents with a viewing password on-device",
                 ft.Icons.LOCK_OUTLINE,
-                ThemeTokens.ACCENT_WARNING,
+                ThemeTokens.warning(is_dark),
+                ThemeTokens.warning_bg(is_dark),
                 self._quick_encrypt_prompt,
-                "Secure Document",
+                "Encrypt PDF",
             ),
             (
                 "Extract Page Images",
-                "Render all pages to high-resolution PNG images at 150 DPI",
+                "Render every page to crisp 150 DPI PNG files in your output folder",
                 ft.Icons.IMAGE_OUTLINED,
-                ThemeTokens.ACCENT_CYAN,
+                ThemeTokens.cyan(is_dark),
+                ThemeTokens.cyan_bg(is_dark),
                 self._quick_extract_images,
                 "Export Images",
             ),
         ]
 
-        card_controls = []
-        for title, desc, icon, accent, on_click, btn_label in cards:
-            card_controls.append(
-                self._build_action_card(title, desc, icon, accent, on_click, btn_label, is_dark)
+        card_controls = [
+            ft.Container(
+                self._build_action_card(title, desc, icon, accent, accent_bg, on_click, btn_label, is_dark),
+                col={"xs": 12, "sm": 12, "md": 6},
             )
+            for title, desc, icon, accent, accent_bg, on_click, btn_label in cards
+        ]
+
+        studio_tools = [
+            ("convert", "Convert Studio", "Word, Excel, Images, Office", ft.Icons.SWAP_HORIZ, ThemeTokens.primary(is_dark)),
+            ("merge", "Merge & Split", "Combine, ranges, chapters", ft.Icons.CALL_MERGE, ThemeTokens.primary(is_dark)),
+            ("organizer", "Page Manager", "Reorder, rotate & extract", ft.Icons.GRID_VIEW, ThemeTokens.cyan(is_dark)),
+            ("edit", "Edit & Stamp", "Text, watermarks & crop", ft.Icons.EDIT_NOTE, ThemeTokens.primary(is_dark)),
+            ("ocr", "Offline OCR", "Searchable PDF & text", ft.Icons.DOCUMENT_SCANNER, ThemeTokens.cyan(is_dark)),
+            ("forms", "Form Filler", "Fill & flatten AcroForms", ft.Icons.DYNAMIC_FORM, ThemeTokens.success(is_dark)),
+            ("diff", "Compare Diff", "Visual & text comparison", ft.Icons.COMPARE, ThemeTokens.warning(is_dark)),
+            ("redaction", "Redact & Sanitize", "Permanent blackout & strip", ft.Icons.PRIVACY_TIP, ThemeTokens.danger(is_dark)),
+            ("signatures", "Sign & Stamp", "Signatures & rubber stamps", ft.Icons.DRAW, ThemeTokens.primary(is_dark)),
+            ("security", "Security", "Passwords & permissions", ft.Icons.SECURITY, ThemeTokens.danger(is_dark)),
+            ("batch", "Batch Pipeline", "Multi-file automation", ft.Icons.AUTO_AWESOME_MOTION, ThemeTokens.cyan(is_dark)),
+        ]
+
+        tool_tiles = [
+            ft.Container(
+                self._build_tool_tile(tid, label, sub, icon, accent, is_dark),
+                col={"xs": 12, "sm": 6, "md": 4},
+            )
+            for tid, label, sub, icon, accent in studio_tools
+        ]
+
+        batch_callout = section_card(
+            title="Process multiple documents at once",
+            subtitle="Combine queues in Merge & Split or automate multi-step recipes in Batch Pipeline",
+            icon=ft.Icons.AUTO_AWESOME_MOTION,
+            is_dark=is_dark,
+            bgcolor=ThemeTokens.bg_card(is_dark),
+            padding=14,
+            content=ft.Row(
+                [
+                    outlined_button(
+                        "Merge & Split",
+                        icon=ft.Icons.CALL_MERGE,
+                        on_click=lambda e: self.navigate_callback("merge"),
+                    ),
+                    primary_button(
+                        "Batch Pipeline",
+                        icon=ft.Icons.AUTO_AWESOME_MOTION,
+                        on_click=lambda e: self.navigate_callback("batch"),
+                    ),
+                ],
+                spacing=8,
+                wrap=True,
+            ),
+        )
 
         return ft.Column(
             [
-                ft.Row(
-                    [
-                        ft.Column(
-                            [
-                                ft.Text(
-                                    "⚡ Quick Action Presets",
-                                    size=16,
-                                    weight=ft.FontWeight.W_700,
-                                    color=ThemeTokens.text_primary(is_dark),
-                                ),
-                                ft.Text(
-                                    "Instant 1-click operations on the active document with zero configuration",
-                                    size=12,
-                                    color=ThemeTokens.text_secondary(is_dark),
-                                ),
-                            ],
-                            spacing=2,
-                        ),
-                        ft.Container(expand=True),
-                        make_badge("Operate Mode", ThemeTokens.bg_hover(is_dark), ThemeTokens.ACCENT_PRIMARY),
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                page_header(
+                    title="Quick Actions",
+                    subtitle="Run high-frequency local operations in one click or jump to any specialized tool",
+                    icon=ft.Icons.FLASH_ON,
+                    is_dark=is_dark,
+                    badge_text="100% Local",
+                    badge_bg=ThemeTokens.success_bg(is_dark),
+                    badge_fg=ThemeTokens.success(is_dark),
                 ),
-                ft.Divider(height=1, color=ThemeTokens.border(is_dark)),
-                ft.ResponsiveRow(
-                    [
-                        ft.Container(c, col={"sm": 12, "md": 6}) for c in card_controls
-                    ],
-                    spacing=12,
-                    run_spacing=12,
+                ft.ResponsiveRow(card_controls, spacing=12, run_spacing=12),
+                section_card(
+                    title="All Studio Tools",
+                    subtitle="Open a dedicated workspace for precise configuration",
+                    icon=ft.Icons.APPS,
+                    is_dark=is_dark,
+                    content=ft.ResponsiveRow(tool_tiles, spacing=10, run_spacing=10),
                 ),
-                ft.Container(height=10),
-                # Batch Automation Teaser Card
-                ft.Container(
-                    content=ft.Row(
-                        [
-                            ft.Icon(ft.Icons.AUTO_AWESOME_MOTION_OUTLINED, color=ThemeTokens.ACCENT_PRIMARY, size=24),
-                            ft.Column(
-                                [
-                                    ft.Text(
-                                        "Need to process multiple files simultaneously?",
-                                        size=13,
-                                        weight=ft.FontWeight.W_600,
-                                        color=ThemeTokens.text_primary(is_dark),
-                                    ),
-                                    ft.Text(
-                                        "Use Merge & Split or Batch Pipeline to queue hundreds of documents locally.",
-                                        size=11,
-                                        color=ThemeTokens.text_secondary(is_dark),
-                                    ),
-                                ],
-                                spacing=2,
-                                expand=True,
-                            ),
-                            ft.Row(
-                                [
-                                    ft.OutlinedButton(
-                                        "Merge & Split",
-                                        icon=ft.Icons.CALL_MERGE,
-                                        on_click=lambda e: self.navigate_callback("merge"),
-                                    ),
-                                    ft.FilledButton(
-                                        "Open Batch Pipeline",
-                                        icon=ft.Icons.AUTO_AWESOME_MOTION,
-                                        on_click=lambda e: self.navigate_callback("batch"),
-                                        style=ft.ButtonStyle(
-                                            bgcolor=ThemeTokens.ACCENT_PRIMARY,
-                                            color=ft.Colors.WHITE,
-                                            shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
-                                        ),
-                                    ),
-                                ],
-                                spacing=8,
-                            ),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    ),
-                    padding=14,
-                    border_radius=ThemeTokens.RADIUS_MD,
-                    border=ft.Border.all(1, ThemeTokens.border_muted(is_dark)),
-                    bgcolor=ThemeTokens.bg_card(is_dark),
-                ),
+                batch_callout,
             ],
-            spacing=12,
-            expand=True,
+            spacing=14,
+            tight=True,
         )
 
     def _build_action_card(
@@ -178,6 +182,7 @@ class QuickActionsView:
         desc: str,
         icon: str,
         accent: str,
+        accent_bg: str,
         action_fn: Callable,
         btn_label: str,
         is_dark: bool,
@@ -189,49 +194,102 @@ class QuickActionsView:
                         [
                             ft.Container(
                                 content=ft.Icon(icon, size=20, color=accent),
-                                bgcolor=ThemeTokens.bg_surface(is_dark),
+                                width=38,
+                                height=38,
+                                bgcolor=accent_bg,
                                 border_radius=ThemeTokens.RADIUS_SM,
-                                padding=8,
+                                alignment=ft.Alignment.CENTER,
                             ),
                             ft.Text(
                                 title,
                                 size=14,
                                 weight=ft.FontWeight.W_600,
                                 color=ThemeTokens.text_primary(is_dark),
+                                expand=True,
                             ),
                         ],
                         spacing=10,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                     ft.Text(
                         desc,
-                        size=11,
+                        size=12,
                         color=ThemeTokens.text_secondary(is_dark),
                         max_lines=2,
                         overflow=ft.TextOverflow.ELLIPSIS,
                     ),
                     ft.Container(expand=True),
-                    ft.FilledButton(
+                    primary_button(
                         btn_label,
                         icon=ft.Icons.ARROW_FORWARD,
                         on_click=action_fn,
-                        style=ft.ButtonStyle(
-                            shape=ft.RoundedRectangleBorder(radius=ThemeTokens.RADIUS_SM),
-                        ),
                     ),
                 ],
-                spacing=8,
+                spacing=10,
             ),
-            padding=14,
+            padding=16,
             border_radius=ThemeTokens.RADIUS_MD,
             border=ft.Border.all(1, ThemeTokens.border_muted(is_dark)),
+            bgcolor=ThemeTokens.bg_surface(is_dark),
+            height=168,
+        )
+
+    def _build_tool_tile(
+        self,
+        tool_id: str,
+        label: str,
+        subtitle: str,
+        icon: str,
+        accent: str,
+        is_dark: bool,
+    ) -> ft.Control:
+        return ft.Container(
+            content=ft.Row(
+                [
+                    ft.Container(
+                        content=ft.Icon(icon, size=18, color=accent),
+                        width=34,
+                        height=34,
+                        border_radius=ThemeTokens.RADIUS_SM,
+                        bgcolor=ThemeTokens.bg_surface(is_dark),
+                        border=ft.Border.all(1, ThemeTokens.border(is_dark)),
+                        alignment=ft.Alignment.CENTER,
+                    ),
+                    ft.Column(
+                        [
+                            ft.Text(
+                                label,
+                                size=12,
+                                weight=ft.FontWeight.W_600,
+                                color=ThemeTokens.text_primary(is_dark),
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                            ft.Text(
+                                subtitle,
+                                size=11,
+                                color=ThemeTokens.text_muted(is_dark),
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                        ],
+                        spacing=1,
+                        expand=True,
+                    ),
+                    ft.Icon(ft.Icons.CHEVRON_RIGHT, size=16, color=ThemeTokens.text_muted(is_dark)),
+                ],
+                spacing=10,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=padding_symmetric(horizontal=12, vertical=10),
+            border_radius=ThemeTokens.RADIUS_SM,
             bgcolor=ThemeTokens.bg_card(is_dark),
-            height=150,
+            border=ft.Border.all(1, ThemeTokens.border(is_dark)),
+            on_click=lambda e, tid=tool_id: self.navigate_callback(tid),
         )
 
     def _check_file(self) -> str | None:
         file_path = self.app_state.current_file
         if not file_path or not os.path.exists(file_path):
-            show_snackbar(self.page, "Please select or drop a PDF file first", "warning")
+            show_snackbar(self.page, "Select a PDF document above first (Ctrl+O)", "warning")
             return None
         if not file_path.lower().endswith(".pdf"):
             show_snackbar(self.page, "Quick actions require a valid PDF file", "error")
@@ -252,7 +310,7 @@ class QuickActionsView:
                 cv = Converter(file_path)
                 cv.convert(out_path)
                 cv.close()
-                update_progress(self.progress_bar, self.progress_text, 1.0, "Word document generated successfully!")
+                update_progress(self.progress_bar, self.progress_text, 1.0, "Word document generated")
                 show_snackbar(
                     self.page,
                     f"Converted to {output_name}",
@@ -263,7 +321,8 @@ class QuickActionsView:
             except Exception as err:
                 show_snackbar(self.page, f"Conversion failed: {err}", "error")
             finally:
-                self.page.after(2.0, lambda: reset_progress(self.progress_bar, self.progress_text))
+                time.sleep(0.8)
+                reset_progress(self.progress_bar, self.progress_text)
 
         run_background(self.page, work)
 
@@ -274,14 +333,14 @@ class QuickActionsView:
 
         def work():
             try:
-                update_progress(self.progress_bar, self.progress_text, 0.3, "Deflating font streams & compressing...")
+                update_progress(self.progress_bar, self.progress_text, 0.3, "Deflating streams & optimizing images...")
                 output_name = generate_output_filename(file_path, "compressed", ".pdf")
                 out_path = os.path.join(self.output_dir, output_name)
                 compress_pdf(file_path, out_path)
-                orig_size = os.path.getsize(file_path)
+                orig_size = max(1, os.path.getsize(file_path))
                 new_size = os.path.getsize(out_path)
                 saved_pct = max(0, int((1 - (new_size / orig_size)) * 100))
-                update_progress(self.progress_bar, self.progress_text, 1.0, f"Compressed! Reduced by {saved_pct}%")
+                update_progress(self.progress_bar, self.progress_text, 1.0, f"Compressed ({saved_pct}% smaller)")
                 show_snackbar(
                     self.page,
                     f"Saved {saved_pct}%: {output_name}",
@@ -292,7 +351,8 @@ class QuickActionsView:
             except Exception as err:
                 show_snackbar(self.page, f"Compression failed: {err}", "error")
             finally:
-                self.page.after(2.0, lambda: reset_progress(self.progress_bar, self.progress_text))
+                time.sleep(0.8)
+                reset_progress(self.progress_bar, self.progress_text)
 
         run_background(self.page, work)
 
@@ -305,7 +365,7 @@ class QuickActionsView:
             try:
                 update_progress(self.progress_bar, self.progress_text, 0.3, "Rendering pages at 150 DPI...")
                 exported = export_pdf_images(file_path, self.output_dir, dpi=150, image_format="png")
-                update_progress(self.progress_bar, self.progress_text, 1.0, f"Exported {len(exported)} images")
+                update_progress(self.progress_bar, self.progress_text, 1.0, f"Exported {len(exported)} page images")
                 show_snackbar(
                     self.page,
                     f"Exported {len(exported)} page images to output folder",
@@ -316,7 +376,8 @@ class QuickActionsView:
             except Exception as err:
                 show_snackbar(self.page, f"Export failed: {err}", "error")
             finally:
-                self.page.after(2.0, lambda: reset_progress(self.progress_bar, self.progress_text))
+                time.sleep(0.8)
+                reset_progress(self.progress_bar, self.progress_text)
 
         run_background(self.page, work)
 
@@ -325,7 +386,7 @@ class QuickActionsView:
         if not file_path:
             return
 
-        # Modal dialog for password
+        is_dark = self._is_dark()
         pwd_field = ft.TextField(
             label="Password",
             password=True,
@@ -333,22 +394,30 @@ class QuickActionsView:
             autofocus=True,
         )
 
+        def close_dialog(ev=None):
+            if hasattr(self.page, "pop_dialog"):
+                try:
+                    self.page.pop_dialog()
+                    return
+                except Exception:
+                    pass
+            dialog.open = False
+            self.page.update()
+
         def on_confirm(dialog_e):
             pwd = pwd_field.value
             if not pwd:
                 show_snackbar(self.page, "Password cannot be empty", "warning")
                 return
-            dialog.open = False
-            self.page.update()
+            close_dialog()
 
             def work():
                 try:
                     update_progress(self.progress_bar, self.progress_text, 0.4, "Applying AES-256 encryption...")
-                    from pdf_ops.core.pdf_engine import encrypt_pdf
                     output_name = generate_output_filename(file_path, "encrypted", ".pdf")
                     out_path = os.path.join(self.output_dir, output_name)
                     encrypt_pdf(file_path, out_path, user_password=pwd)
-                    update_progress(self.progress_bar, self.progress_text, 1.0, "Document encrypted successfully")
+                    update_progress(self.progress_bar, self.progress_text, 1.0, "Document encrypted")
                     show_snackbar(
                         self.page,
                         f"Encrypted as {output_name}",
@@ -359,12 +428,19 @@ class QuickActionsView:
                 except Exception as err:
                     show_snackbar(self.page, f"Encryption failed: {err}", "error")
                 finally:
-                    self.page.after(2.0, lambda: reset_progress(self.progress_bar, self.progress_text))
+                    time.sleep(0.8)
+                    reset_progress(self.progress_bar, self.progress_text)
 
             run_background(self.page, work)
 
         dialog = ft.AlertDialog(
-            title=ft.Text("Quick AES-256 Encryption", size=14, weight=ft.FontWeight.W_600),
+            title=ft.Row(
+                [
+                    ft.Icon(ft.Icons.LOCK_OUTLINE, color=ThemeTokens.warning(is_dark)),
+                    ft.Text("Quick AES-256 Encryption", size=15, weight=ft.FontWeight.W_600),
+                ],
+                spacing=8,
+            ),
             content=ft.Column(
                 [
                     ft.Text("Enter a passphrase to protect this PDF document:", size=12),
@@ -374,10 +450,13 @@ class QuickActionsView:
                 spacing=10,
             ),
             actions=[
-                ft.TextButton("Cancel", on_click=lambda e: setattr(dialog, "open", False) or self.page.update()),
-                ft.FilledButton("Encrypt Document", on_click=on_confirm),
+                ft.TextButton("Cancel", on_click=close_dialog),
+                primary_button("Encrypt Document", icon=ft.Icons.LOCK, on_click=on_confirm),
             ],
         )
-        self.page.overlay.append(dialog)
-        dialog.open = True
-        self.page.update()
+        if hasattr(self.page, "show_dialog"):
+            self.page.show_dialog(dialog)
+        else:
+            self.page.overlay.append(dialog)
+            dialog.open = True
+            self.page.update()
